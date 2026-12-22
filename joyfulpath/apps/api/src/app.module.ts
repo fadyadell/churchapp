@@ -32,6 +32,7 @@ import { GamesModule } from './games/games.module';
 import { MailModule } from './mail/mail.module';
 import { RedisModule } from './redis/redis.module';
 import { AdminModule } from './admin/admin.module';
+import { MeModule } from './me/me.module';
 
 @Module({
   imports: [
@@ -74,6 +75,7 @@ import { AdminModule } from './admin/admin.module';
     MailModule,
     RedisModule,
     AdminModule,
+    MeModule,
   ],
   controllers: [AppController],
   providers: [
