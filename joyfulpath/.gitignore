@@ -36,3 +36,9 @@ yarn-error.log*
 
 # vercel
 .vercel
+
+# local auth cookies and SQLite dev databases (never commit)
+cookies.txt
+*.db
+*.db-journal
+*.sqlite
