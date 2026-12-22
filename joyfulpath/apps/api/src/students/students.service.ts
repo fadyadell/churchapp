@@ -4,6 +4,7 @@ import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import * as xlsx from 'xlsx';
 import * as bcrypt from 'bcryptjs';
+import { generateTempPassword } from '../common/security/passwords';
 
 @Injectable()
 export class StudentsService {
@@ -203,7 +204,8 @@ export class StudentsService {
   }
 
   async createStudent(body: any, currentUser: any) {
-    return this.prisma.$transaction(async (tx) => {
+    const parentCredentials: { username: string; temporaryPassword: string }[] = [];
+    const created = await this.prisma.$transaction(async (tx) => {
       let familyId = null;
 
       // Ensure instructor can only assign to their own class if they provided one
@@ -243,7 +245,11 @@ export class StudentsService {
             const m = await tx.user.create({
               data: {
                 username: `mother_${body.motherPhone}`,
-                passwordHash: await bcrypt.hash('password123', 10),
+                passwordHash: await this.tempPasswordHash(
+                  parentCredentials,
+                  `mother_${body.motherPhone}`,
+                ),
+                accountStatus: 'active',
                 firstName: body.motherName?.split(' ')[0] || 'Mother',
                 lastName:
                   body.motherName?.split(' ').slice(1).join(' ') || 'User',
@@ -267,7 +273,11 @@ export class StudentsService {
             const f = await tx.user.create({
               data: {
                 username: `father_${body.fatherPhone}`,
-                passwordHash: await bcrypt.hash('password123', 10),
+                passwordHash: await this.tempPasswordHash(
+                  parentCredentials,
+                  `father_${body.fatherPhone}`,
+                ),
+                accountStatus: 'active',
                 firstName: body.fatherName?.split(' ')[0] || 'Father',
                 lastName:
                   body.fatherName?.split(' ').slice(1).join(' ') || 'User',
@@ -313,10 +323,8 @@ export class StudentsService {
       }
 
       // 2. Create Student
-      const passwordHash = await bcrypt.hash(
-        body.password || 'password123',
-        10,
-      );
+      const studentPassword = body.password || generateTempPassword();
+      const passwordHash = await bcrypt.hash(studentPassword, 10);
       const student = await tx.user.create({
         data: {
           username: body.username,
@@ -329,6 +337,7 @@ export class StudentsService {
           displayName: body.studentName || `${body.firstName} ${body.lastName}`,
           passwordHash,
           role: 'student',
+          accountStatus: 'active',
           dateOfBirth: body.dateOfBirth ? new Date(body.dateOfBirth) : null,
           phone: body.phone,
           address: body.address,
@@ -351,8 +360,25 @@ export class StudentsService {
         });
       }
 
-      return student;
+      return { student, studentPassword };
     });
+    const { passwordHash: _ph, pinHash: _pin, ...student } = created.student as any;
+    return {
+      ...student,
+      // Shown once to the staff member so they can hand out the login details.
+      temporaryPassword: body.password ? undefined : created.studentPassword,
+      parentCredentials,
+    };
+  }
+
+  /** Hash a fresh one-time password for a new parent account and remember it for the response. */
+  private async tempPasswordHash(
+    list: { username: string; temporaryPassword: string }[],
+    username: string,
+  ) {
+    const temporaryPassword = generateTempPassword();
+    list.push({ username, temporaryPassword });
+    return bcrypt.hash(temporaryPassword, 10);
   }
 
   async updateStudent(id: string, body: any, currentUser: any) {
@@ -374,6 +400,7 @@ export class StudentsService {
   async executeImport(validRows: any[], currentUser: any, classId?: string) {
     const results: any[] = [];
     const errors: any[] = [];
+    const parentCredentials: { username: string; temporaryPassword: string }[] = [];
 
     // Check class access for instructor
     if (classId && currentUser?.role === 'instructor') {
@@ -413,7 +440,11 @@ export class StudentsService {
                 const m = await tx.user.create({
                   data: {
                     username: `mother_${row.motherPhone.replace(/[^0-9]/g, '')}`,
-                    passwordHash: await bcrypt.hash('password123', 10),
+                    passwordHash: await this.tempPasswordHash(
+                      parentCredentials,
+                      `mother_${row.motherPhone.replace(/[^0-9]/g, '')}`,
+                    ),
+                    accountStatus: 'active',
                     firstName: row.motherName?.split(' ')[0] || 'Mother',
                     lastName:
                       row.motherName?.split(' ').slice(1).join(' ') || 'User',
@@ -436,7 +467,11 @@ export class StudentsService {
                 const f = await tx.user.create({
                   data: {
                     username: `father_${row.fatherPhone.replace(/[^0-9]/g, '')}`,
-                    passwordHash: await bcrypt.hash('password123', 10),
+                    passwordHash: await this.tempPasswordHash(
+                      parentCredentials,
+                      `father_${row.fatherPhone.replace(/[^0-9]/g, '')}`,
+                    ),
+                    accountStatus: 'active',
                     firstName: row.fatherName?.split(' ')[0] || 'Father',
                     lastName:
                       row.fatherName?.split(' ').slice(1).join(' ') || 'User',
@@ -491,6 +526,7 @@ export class StudentsService {
               displayName: row.studentName || 'Student User',
               passwordHash,
               role: 'student',
+              accountStatus: 'active',
               dateOfBirth: row.dateOfBirth,
               phone: row.phone,
               address: row.address,
@@ -528,6 +564,7 @@ export class StudentsService {
       failed: errors.length,
       results,
       errors,
+      parentCredentials,
     };
   }
 
