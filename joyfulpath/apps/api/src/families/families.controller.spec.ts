@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { FamiliesController } from './families.controller';
+import { FamiliesService } from './families.service';
 
 describe('FamiliesController', () => {
   let controller: FamiliesController;
@@ -7,6 +8,9 @@ describe('FamiliesController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [FamiliesController],
+      providers: [
+        { provide: FamiliesService, useValue: { findAll: jest.fn() } },
+      ],
     }).compile();
 
     controller = module.get<FamiliesController>(FamiliesController);

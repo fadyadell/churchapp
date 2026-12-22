@@ -1,8 +1,13 @@
-﻿export default function ProgressPage() {
+'use client';
+
+import { AdminAnalyticsDashboard } from '@/components/features/analytics/AdminAnalyticsDashboard';
+
+/** Lesson completion, quiz results, tasks and top students across all classes. */
+export default function PriestProgressPage() {
   return (
-    <div className="p-8">
-      <h1 className="text-2xl font-bold mb-4">Progress</h1>
-      <p className="text-on-surface-variant">Progress tracking coming soon.</p>
+    <div className="space-y-6 animate-[slide-up_0.4s_ease-out]">
+      <h1 className="text-2xl font-extrabold text-on-surface">تقدم المخدومين</h1>
+      <AdminAnalyticsDashboard />
     </div>
   );
 }

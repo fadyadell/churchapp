@@ -76,7 +76,7 @@ export function AdminAnalyticsDashboard({ classId }: { classId?: string }) {
       const res = await fetch(`/api/analytics?${params}`);
       if (res.ok) {
         const data = await res.json();
-        setData(Array.isArray(data) ? data : data.data || []);
+        setData(data?.engagementMetrics ? data : null);
       }
     } catch (error) {
       console.error('Failed to fetch analytics:', error);

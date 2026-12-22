@@ -1,8 +1,94 @@
-﻿export default function ReportsPage() {
+'use client';
+
+import { Card, CardContent, CardHeader, CardTitle, Button, ProgressBar } from '@/components/ui';
+import { useApiData } from '@/hooks/useApiData';
+
+function downloadCsv(name: string, rows: (string | number)[][]) {
+  const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+  const csv = '\ufeff' + rows.map((r) => r.map(esc).join(',')).join('\n');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export default function PriestReportsPage() {
+  const { data, loading, error } = useApiData<any>('/analytics/insights');
+
+  if (loading && !data) return <p className="p-8 text-center text-on-surface-variant font-bold">جارٍ التحميل…</p>;
+  if (error || !data) return <p className="p-8 text-center text-error font-bold">{error || 'لا توجد بيانات'}</p>;
+
+  const avgAttendance = data.attendanceTrend.length
+    ? Math.round(data.attendanceTrend.reduce((a: number, w: any) => a + w.value, 0) / data.attendanceTrend.length)
+    : 0;
+
   return (
-    <div className="p-8">
-      <h1 className="text-2xl font-bold mb-4">Reports</h1>
-      <p className="text-on-surface-variant">Reports and analytics coming soon.</p>
+    <div className="space-y-6 animate-[slide-up_0.4s_ease-out]">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-extrabold text-on-surface">التقارير</h1>
+        <Button
+          variant="outline"
+          size="sm"
+          icon="download"
+          onClick={() =>
+            downloadCsv('joyfulpath-report.csv', [
+              ['القسم', 'البند', 'القيمة'],
+              ['عام', 'عدد المخدومين', data.totalStudents],
+              ['عام', 'متوسط الحضور (٨ أسابيع)', `${avgAttendance}%`],
+              ...data.attendanceTrend.map((w: any) => ['الحضور الأسبوعي', w.week, `${w.value}%`]),
+              ...data.classPerformance.map((c: any) => ['الحضور حسب الفصل', c.name, `${c.value}%`]),
+              ...data.retentionFunnel.map((f: any) => ['الاستمرارية', f.stageAr, `${f.count} (${f.pct}%)`]),
+              ...data.topStudents.map((s: any) => ['الأكثر تقدماً', s.name, `${s.xp} XP`]),
+            ])
+          }
+        >
+          تنزيل CSV
+        </Button>
+      </div>
+
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {[
+          ['المخدومين', data.totalStudents],
+          ['متوسط الحضور', `${avgAttendance}%`],
+          ['النقاط الموزعة', data.totalPointsAwarded],
+          ['النقاط المستبدلة', data.totalPointsRedeemed],
+        ].map(([label, value]) => (
+          <Card key={String(label)} className="bg-surface-container-lowest border-outline-variant/50">
+            <CardContent className="p-4 text-center">
+              <p className="text-xs font-bold text-on-surface-variant mb-1">{label}</p>
+              <p className="text-2xl font-black text-primary">{value}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <Card className="border border-outline-variant bg-surface-container-lowest">
+          <CardHeader><CardTitle className="text-base">الحضور حسب الفصل (٨ أسابيع)</CardTitle></CardHeader>
+          <CardContent className="pt-0 space-y-3">
+            {data.classPerformance.length === 0 && <p className="text-sm text-on-surface-variant">لا يوجد حضور مسجل بعد</p>}
+            {data.classPerformance.map((c: any) => (
+              <div key={c.name} className="space-y-1">
+                <div className="flex justify-between text-sm font-bold"><span>{c.name}</span><span>{c.value}%</span></div>
+                <ProgressBar value={c.value} size="sm" />
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+        <Card className="border border-outline-variant bg-surface-container-lowest">
+          <CardHeader><CardTitle className="text-base">الاستمرارية</CardTitle></CardHeader>
+          <CardContent className="pt-0 space-y-3">
+            {data.retentionFunnel.map((f: any) => (
+              <div key={f.stage} className="space-y-1">
+                <div className="flex justify-between text-sm font-bold"><span>{f.stageAr}</span><span>{f.count} ({f.pct}%)</span></div>
+                <ProgressBar value={f.pct} size="sm" />
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
