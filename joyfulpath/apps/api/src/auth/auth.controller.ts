@@ -59,13 +59,17 @@ export class AuthController {
     return result;
   }
 
-  @Throttle({ default: { limit: Math.max(1, Math.ceil(AUTH_LIMIT / 2)), ttl: 60000 } })
+  @Throttle({
+    default: { limit: Math.max(1, Math.ceil(AUTH_LIMIT / 2)), ttl: 60000 },
+  })
   @Post('register')
   register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
   }
 
-  @Throttle({ default: { limit: Math.max(1, Math.ceil(AUTH_LIMIT / 2)), ttl: 60000 } })
+  @Throttle({
+    default: { limit: Math.max(1, Math.ceil(AUTH_LIMIT / 2)), ttl: 60000 },
+  })
   @HttpCode(HttpStatus.OK)
   @Post('forgot-password')
   async forgotPassword(
@@ -123,7 +127,8 @@ export class AuthController {
       maxAge: 2 * 60 * 60 * 1000,
     });
 
-    return { message: 'Password successfully updated' };
+    // Mobile clients keep the token themselves (no cookies), so return it too.
+    return { message: 'Password successfully updated', access_token: newToken };
   }
 
   @UseGuards(JwtAuthGuard)
@@ -147,7 +152,7 @@ export class AuthController {
       maxAge: 2 * 60 * 60 * 1000,
     });
 
-    return { success: true };
+    return { success: true, access_token: newToken };
   }
 
   @Post('logout')
