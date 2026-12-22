@@ -8,7 +8,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { AttendanceService } from './attendance.service';
-import { QrGenerateDto, QrScanDto } from './dto/qr.dto';
+import { QrGenerateDto, QrScanDto, StaffScanDto } from './dto/qr.dto';
 import { ManualAttendanceDto } from './dto/manual-attendance.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -33,6 +33,17 @@ export class AttendanceController {
     );
   }
 
+  @Roles('admin', 'instructor', 'priest')
+  @Post('scan')
+  staffScan(
+    @Request()
+    req: { user: { userId: string; role: string; familyId?: string } },
+    @Body() dto: StaffScanDto,
+  ) {
+    return this.attendanceService.staffScan(dto, req.user.userId, req.user.role);
+  }
+
+  @Roles('student')
   @Post('qr/scan')
   scanQr(
     @Request()

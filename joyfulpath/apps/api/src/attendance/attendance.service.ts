@@ -9,6 +9,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { QrGenerateDto, QrScanDto } from './dto/qr.dto';
 import { ManualAttendanceDto } from './dto/manual-attendance.dto';
 import { Redis } from 'ioredis';
+import { randomBytes } from 'crypto';
+import { StaffScanDto } from './dto/qr.dto';
 
 import { GamificationService } from '../gamification/gamification.service';
 
@@ -31,7 +33,7 @@ export class AttendanceService {
       await this.verifyInstructorClassAccess(dto.classId, userId, role);
     }
 
-    const token = Math.random().toString(36).substring(2, 10).toUpperCase();
+    const token = randomBytes(16).toString('base64url');
 
     // Store in Redis with a 15 minute TTL
     await this.redis.set(
@@ -130,6 +132,84 @@ export class AttendanceService {
     await this.gamificationService.processXpGain(userId);
 
     return { message: 'Attendance recorded successfully. +20 XP!', record };
+  }
+
+  /**
+   * Staff scan a student's personal QR code (which holds the student's id) to mark them present.
+   * The class comes from the request, or from the student's only class.
+   */
+  async staffScan(dto: StaffScanDto, staffId: string, role: string) {
+    if (!['instructor', 'admin', 'priest'].includes(role)) {
+      throw new ForbiddenException('Only staff can scan attendance');
+    }
+    const studentId = dto.studentId.trim();
+    const student = await this.prisma.user.findUnique({
+      where: { id: studentId },
+      select: { id: true, role: true, displayName: true, isActive: true },
+    });
+    if (!student || student.role !== 'student' || !student.isActive) {
+      throw new NotFoundException('No active student matches this QR code');
+    }
+
+    let classId = dto.classId;
+    if (!classId) {
+      const memberships = await this.prisma.classMember.findMany({
+        where: { userId: studentId, role: 'student' },
+        select: { classId: true },
+      });
+      if (memberships.length !== 1) {
+        throw new BadRequestException(
+          memberships.length === 0
+            ? 'This student is not in any class'
+            : 'This student is in more than one class. Choose the class first.',
+        );
+      }
+      classId = memberships[0].classId;
+    } else {
+      const membership = await this.prisma.classMember.findUnique({
+        where: { classId_userId: { classId, userId: studentId } },
+      });
+      if (!membership) throw new BadRequestException('This student is not in the selected class');
+    }
+    if (role === 'instructor') {
+      await this.verifyInstructorClassAccess(classId, staffId, role);
+    }
+
+    const now = new Date();
+    const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const existing = await this.prisma.attendance.findFirst({
+      where: { classId, userId: studentId, date: { gte: startOfDay, lt: endOfDay } },
+    });
+    const student_ = { id: student.id, displayName: student.displayName };
+    if (existing) {
+      return {
+        success: true,
+        alreadyRecorded: true,
+        message: 'Attendance already recorded for today',
+        student: student_,
+        record: existing,
+      };
+    }
+    const record = await this.prisma.attendance.create({
+      data: {
+        classId,
+        userId: studentId,
+        date: now,
+        status: dto.status || 'present',
+        xpAwarded: 20,
+        recordedBy: staffId,
+      },
+    });
+    await this.gamificationService.awardActivity(studentId, 'attendance', record.id, 20, 0);
+    await this.gamificationService.processXpGain(studentId);
+    return {
+      success: true,
+      alreadyRecorded: false,
+      message: `${student.displayName} marked ${record.status}`,
+      student: student_,
+      record,
+    };
   }
 
   async submitManual(dto: ManualAttendanceDto, userId: string, role: string) {
