@@ -17,6 +17,8 @@ interface CheckInRecord {
   streak: number;
 }
 
+const studentIdKey = (code: string) => code.trim().replace(/^joyfulpath:student:/, '');
+
 export default function AdminAttendancePage() {
   const tNav        = useTranslations('nav');
   const tAttendance = useTranslations('attendance');
@@ -127,7 +129,7 @@ export default function AdminAttendancePage() {
       setCheckIns((prev) => [
         {
           studentName: result.studentName,
-          studentId: rawCode,
+          studentId: studentIdKey(rawCode),
           time: new Date(result.checkInTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           xp: result.xpAwarded,
           streak: result.newStreak,
@@ -136,7 +138,7 @@ export default function AdminAttendancePage() {
       ]);
       setLastScanError(null);
 
-      setAttendance((prev) => ({ ...prev, [rawCode]: 'present' }));
+      setAttendance((prev) => ({ ...prev, [studentIdKey(rawCode)]: 'present' }));
     } else {
       setLastScanError(result.error);
     }
@@ -336,7 +338,7 @@ export default function AdminAttendancePage() {
                   </div>
                 </div>
 
-                <QRScanner onResult={handleScanResult} />
+                <QRScanner onResult={handleScanResult} classId={selectedClassId || undefined} />
 
                 {lastScanError && (
                   <div className="text-xs font-bold text-error flex items-center gap-1 mt-1">

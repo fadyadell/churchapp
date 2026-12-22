@@ -12,13 +12,23 @@ export type ScanResult =
 interface QRScannerProps {
   /** Called with the result every time a code is successfully decoded */
   onResult?: (result: ScanResult, rawCode: string) => void;
+  /** Class to record attendance in. Without it, the student's only class is used. */
+  classId?: string;
+}
+
+/** Student QR codes hold the student id, optionally as "joyfulpath:student:<id>". */
+function studentIdFromCode(code: string) {
+  const trimmed = code.trim();
+  return trimmed.startsWith('joyfulpath:student:') ? trimmed.slice('joyfulpath:student:'.length) : trimmed;
 }
 
 /**
  * Renders an html5-qrcode camera scanner and calls POST /api/attendance/scan
- * with the decoded student ID.
+ * with the decoded student ID (staff only).
  */
-export function QRScanner({ onResult }: QRScannerProps) {
+export function QRScanner({ onResult, classId }: QRScannerProps) {
+  const classIdRef = useRef(classId);
+  classIdRef.current = classId;
   const containerRef = useRef<HTMLDivElement>(null);
   const scannerRef = useRef<Html5QrcodeScanner | null>(null);
   const [status, setStatus] = useState<'idle' | 'scanning' | 'success' | 'error' | 'duplicate'>('idle');
@@ -58,9 +68,23 @@ export function QRScanner({ onResult }: QRScannerProps) {
             const res = await fetch('/api/attendance/scan', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ studentId: decodedText, scannedBy: 'admin' }),
+              body: JSON.stringify({
+                studentId: studentIdFromCode(decodedText),
+                ...(classIdRef.current ? { classId: classIdRef.current } : {}),
+              }),
             });
-            const data: ScanResult = await res.json();
+            const body = await res.json().catch(() => ({}));
+            const data: ScanResult = !res.ok
+              ? { success: false, error: body?.message || 'Could not record attendance' }
+              : body.alreadyRecorded
+                ? { success: false, alreadyCheckedIn: true, error: `${body.student?.displayName ?? 'Student'}: already checked in today` }
+                : {
+                    success: true,
+                    studentName: body.student?.displayName ?? 'Student',
+                    xpAwarded: body.record?.xpAwarded ?? 0,
+                    newStreak: 0,
+                    checkInTime: body.record?.date ?? new Date().toISOString(),
+                  };
             setLastResult(data);
             setStatus(
               data.success ? 'success' : data.alreadyCheckedIn ? 'duplicate' : 'error'

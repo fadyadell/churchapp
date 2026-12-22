@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Card, CardContent, Button, PageTransition, StaggerContainer, StaggerItem, Input } from '@/components/ui';
+import { Card, CardContent, Button, PageTransition, StaggerContainer, StaggerItem, Input, QRScanner, type ScanResult } from '@/components/ui';
+import { QRCodeSVG } from 'qrcode.react';
 import { useNotificationStore } from '@/stores/notifications.store';
 
 export default function InstructorAttendancePage() {
@@ -77,38 +78,47 @@ export default function InstructorAttendancePage() {
     }
   };
 
+  /** Mark one student present by their id or username (typed in, or read from their QR code). */
+  const checkIn = async (raw: string) => {
+    const code = raw.trim().replace(/^joyfulpath:student:/, '');
+    const match = students.find((s) => s.id === code || s.username === code);
+    const studentId = match?.id || code;
+    const res = await fetch('/api/attendance/scan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ studentId, classId: selectedClassId }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || 'Failed to check in');
+    setStudents((prev) => prev?.map((s) => (s.id === studentId ? { ...s, status: data.record?.status || 'present' } : s)));
+    return data;
+  };
+
   const handleScan = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!scanId || !qrToken) {
-      addToast('Generate a QR code first and enter a valid ID', 'error');
+    if (!scanId || !selectedClassId) {
+      addToast('Choose a class and enter a student ID', 'error');
       return;
     }
     setScanning(true);
     try {
-      // In a real app, the scanner scans the QR token. Here we simulate scanning the token for a specific student.
-      // Wait, the API expects { token } and uses req.user.userId (since the STUDENT is supposed to scan it on their mobile app).
-      // If the INSTRUCTOR is scanning the student's ID, that's not what /qr/scan is built for.
-      // Let's just simulate manual attendance for that student.
-      const res = await fetch('/api/attendance/manual', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          classId: selectedClassId,
-          records: [{ studentId: scanId, status: 'present' }]
-        })
-      });
-      const data = await res.json();
-      if (res.ok) {
-        addToast('Check-in successful!', 'success');
-        setScanId('');
-        setStudents(prev => prev?.map(s => s.id === scanId || s.username === scanId ? { ...s, status: 'present' } : s));
-      } else {
-        addToast(data.message || 'Failed to check in', 'error');
-      }
-    } catch (err) {
-      addToast('An error occurred during check-in', 'error');
+      const data = await checkIn(scanId);
+      addToast(data.alreadyRecorded ? 'Already checked in today' : 'Check-in successful!', 'success');
+      setScanId('');
+    } catch (err: any) {
+      addToast(err?.message || 'An error occurred during check-in', 'error');
     } finally {
       setScanning(false);
+    }
+  };
+
+  const handleCameraScan = (result: ScanResult, raw: string) => {
+    if (result.success || result.alreadyCheckedIn) {
+      const code = raw.trim().replace(/^joyfulpath:student:/, '');
+      setStudents((prev) => prev?.map((s) => (s.id === code ? { ...s, status: 'present' } : s)));
+      addToast(result.success ? `${result.studentName} checked in` : result.error, 'success');
+    } else {
+      addToast(result.error, 'error');
     }
   };
 
@@ -223,14 +233,20 @@ export default function InstructorAttendancePage() {
                 </Button>
               </form>
 
+              {selectedClassId && (
+                <div className="mb-6">
+                  <p className="text-xs font-bold text-on-surface-variant mb-2">امسح رمز المخدوم بالكاميرا</p>
+                  <QRScanner classId={selectedClassId} onResult={handleCameraScan} />
+                </div>
+              )}
+
               <div className="border-t border-outline-variant pt-6">
                 {qrToken ? (
                   <div className="space-y-4 animate-[scale-in_0.3s_ease-out]">
-                    <div className="w-32 h-32 bg-surface-container-lowest mx-auto flex items-center justify-center border-4 border-primary rounded-xl shadow-inner">
-                      <span className="material-symbols-outlined text-[48px] text-primary">qr_code_2</span>
+                    <div className="bg-white mx-auto p-3 border-4 border-primary rounded-xl shadow-inner inline-block">
+                      <QRCodeSVG value={`joyfulpath:class:${qrToken}`} size={180} />
                     </div>
-                    <p className="text-xl font-black tracking-widest text-on-surface">{qrToken}</p>
-                    <p className="text-xs text-on-surface-variant">يمكن للمخدومين مسح هذا الرمز أو إدخال الرمز لتسجيل الحضور بأنفسهم.</p>
+                    <p className="text-xs text-on-surface-variant">يمكن للمخدومين مسح هذا الرمز من صفحة الحضور لتسجيل حضورهم بأنفسهم خلال ١٥ دقيقة.</p>
                     <Button variant="outline" size="sm" onClick={() => setQrToken(null)}>إغلاق</Button>
                   </div>
                 ) : (

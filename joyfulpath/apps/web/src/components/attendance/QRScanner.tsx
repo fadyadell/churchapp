@@ -28,13 +28,14 @@ export function QRScanner({ onScanSuccess }: { onScanSuccess?: () => void }) {
         const res = await fetch('/api/attendance/qr/scan', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ token: decodedText })
+          body: JSON.stringify({ token: decodedText.trim().replace(/^joyfulpath:class:/, '') })
         });
         
-        if (!res.ok) throw new Error('Failed to record attendance');
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || 'Failed to record attendance');
 
         setSuccessAnim(true);
-        addToast('Attendance recorded! +10 Blessings', 'success');
+        addToast(data.message || 'Attendance recorded!', 'success');
         
         if (onScanSuccess) onScanSuccess();
 
@@ -44,7 +45,7 @@ export function QRScanner({ onScanSuccess }: { onScanSuccess?: () => void }) {
           scannerRef.current?.resume();
         }, 3000);
       } catch (err: any) {
-        addToast('Failed to record attendance', 'error');
+        addToast(err?.message || 'Failed to record attendance', 'error');
         setScannedId(null);
         scannerRef.current?.resume();
       }

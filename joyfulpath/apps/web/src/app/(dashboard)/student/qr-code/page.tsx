@@ -19,7 +19,7 @@ export default function StudentQRCodePage() {
     return () => clearTimeout(t);
   }, []);
 
-  const studentId = profile?.id ?? 'mock-student-id';
+  const studentId = profile?.id ?? '';
   const displayName = profile?.display_name ?? 'Student';
 
   const handleCopy = () => {
@@ -71,14 +71,14 @@ export default function StudentQRCodePage() {
                 pulse ? 'scale-100 opacity-100' : 'scale-95 opacity-0'
               }`}
             >
-              <QRCodeSVG
+              {studentId ? <QRCodeSVG
                 value={studentId}
                 size={192}
                 bgColor="#ffffff"
                 fgColor="#1a1a2e"
                 level="H"
                 marginSize={1}
-              />
+              /> : <div className="w-48 h-48 animate-pulse rounded-xl bg-surface-container" />}
             </div>
           )}
 
