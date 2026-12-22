@@ -31,6 +31,7 @@ import { AnalyticsModule } from './analytics/analytics.module';
 import { GamesModule } from './games/games.module';
 import { MailModule } from './mail/mail.module';
 import { RedisModule } from './redis/redis.module';
+import { AdminModule } from './admin/admin.module';
 
 @Module({
   imports: [
@@ -72,6 +73,7 @@ import { RedisModule } from './redis/redis.module';
     GamesModule,
     MailModule,
     RedisModule,
+    AdminModule,
   ],
   controllers: [AppController],
   providers: [
