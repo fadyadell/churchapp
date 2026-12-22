@@ -6,6 +6,8 @@ import {
   Min,
   IsArray,
   ValidateNested,
+  IsBoolean,
+  IsIn,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
@@ -14,15 +16,15 @@ export class AnswerDto {
   @IsNotEmpty()
   answerText: string;
 
-  @IsString()
+  // Was @IsString(), which rejected every answer marked correct.
+  @IsBoolean()
   @IsOptional()
   isCorrect?: boolean;
 }
 
 export class CreateQuestionDto {
-  @IsString()
-  @IsNotEmpty()
-  questionType: string; // 'MCQ', 'TF', 'SHORT'
+  @IsIn(['MCQ', 'TF', 'SHORT'])
+  questionType: string;
 
   @IsString()
   @IsNotEmpty()
