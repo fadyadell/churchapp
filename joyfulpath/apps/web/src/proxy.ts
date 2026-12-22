@@ -16,19 +16,19 @@ const PRIEST_DASHBOARD_ROLES = ['priest', 'admin'];
 // Roles that can access /instructor/* dashboard pages
 const INSTRUCTOR_DASHBOARD_ROLES = ['instructor', 'admin', 'priest'];
 
-// Admin pages blocked for instructors (user management, system settings, etc.)
-const INSTRUCTOR_BLOCKED_ADMIN_PATHS = [
-  '/admin/users',
-  '/admin/settings',
-  '/admin/approvals',
-  '/admin/permissions',
-  '/admin/files',
-];
-
-// Priest-only admin pages (system-level management)
-const PRIEST_ONLY_ADMIN_PATHS = [
-  '/admin/settings',
-  '/admin/permissions',
+/** Every signed-in area of the app and who may open it (null = any signed-in user). */
+const PROTECTED_SECTIONS: { prefix: string; roles: string[] | null }[] = [
+  { prefix: '/admin', roles: ADMIN_DASHBOARD_ROLES },
+  { prefix: '/priest', roles: PRIEST_DASHBOARD_ROLES },
+  { prefix: '/instructor', roles: INSTRUCTOR_DASHBOARD_ROLES },
+  // parents, plus priest/admin for support
+  { prefix: '/parent', roles: ['parent', 'admin', 'priest'] },
+  // students, plus staff for observation
+  { prefix: '/student', roles: ['student', 'admin', 'priest', 'instructor'] },
+  // staff-only student detail pages
+  { prefix: '/students', roles: ['admin', 'priest', 'instructor'] },
+  { prefix: '/complete-profile', roles: null },
+  { prefix: '/change-password', roles: null },
 ];
 
 export default async function proxy(request: NextRequest) {
@@ -57,7 +57,9 @@ export default async function proxy(request: NextRequest) {
       }
       const secret = new TextEncoder().encode(process.env.JWT_SECRET);
       const { payload } = await jwtVerify(token, secret);
-      user = payload;
+      // Only access tokens count as a session (not password-reset tokens signed with the same secret).
+      const isAccess = payload.typ ? payload.typ === 'access' : !!payload.role && !payload.purpose;
+      user = isAccess ? payload : null;
     } catch (e) {
       console.warn('Failed to verify JWT in middleware:', (e as Error).message);
     }
@@ -74,7 +76,8 @@ export default async function proxy(request: NextRequest) {
   }
 
   // ─── Profile Completion Flow ─────────────────────────────────────────────────
-  if (isAuth && userRole === 'student') {
+  // (Password change comes first, so the two redirects can't bounce between each other.)
+  if (isAuth && userRole === 'student' && user?.forcePasswordChange !== true) {
     if (user?.isProfileComplete === false && pathname !== '/complete-profile') {
       return NextResponse.redirect(new URL('/complete-profile', request.url));
     }
@@ -84,46 +87,24 @@ export default async function proxy(request: NextRequest) {
   }
 
   // ─── 2. Protect dashboard route segments ───────────────────────────────────
-  const isAdminRoute = pathname.startsWith('/admin');
-  const isStudentRoute = pathname.startsWith('/student');
-  const isParentRoute = pathname.startsWith('/parent');
+  const section = PROTECTED_SECTIONS.find(
+    (sec) => pathname === sec.prefix || pathname.startsWith(sec.prefix + '/'),
+  );
 
-  if (isAdminRoute || isStudentRoute || isParentRoute) {
+  if (section) {
     // Must be authenticated
     if (!isAuth) {
-      return NextResponse.redirect(new URL('/login', request.url));
+      const loginUrl = new URL('/login', request.url);
+      loginUrl.searchParams.set('next', pathname);
+      return NextResponse.redirect(loginUrl);
     }
 
-    // ── /admin/* access ──
-    if (isAdminRoute) {
-      if (!ADMIN_DASHBOARD_ROLES.includes(userRole)) {
-        return NextResponse.redirect(new URL(getRoleDashboard(userRole), request.url));
-      }
+    // Accounts given a one-time password must set their own before using the app.
+    if (user?.forcePasswordChange === true && pathname !== '/change-password') {
+      return NextResponse.redirect(new URL('/change-password', request.url));
     }
 
-    // ── /priest/* access ──
-    const isPriestRoute = pathname.startsWith('/priest');
-    if (isPriestRoute) {
-      if (!PRIEST_DASHBOARD_ROLES.includes(userRole)) {
-        return NextResponse.redirect(new URL(getRoleDashboard(userRole), request.url));
-      }
-    }
-
-    // ── /instructor/* access ──
-    const isInstructorRoute = pathname.startsWith('/instructor');
-    if (isInstructorRoute) {
-      if (!INSTRUCTOR_DASHBOARD_ROLES.includes(userRole)) {
-        return NextResponse.redirect(new URL(getRoleDashboard(userRole), request.url));
-      }
-    }
-
-    // ── /parent/* access ── only parents (and priest/admin for impersonation)
-    if (isParentRoute && userRole !== 'parent' && userRole !== 'admin' && userRole !== 'priest') {
-      return NextResponse.redirect(new URL(getRoleDashboard(userRole), request.url));
-    }
-
-    // ── /student/* access ── students + admin-level users for observation
-    if (isStudentRoute && userRole !== 'student' && userRole !== 'admin' && userRole !== 'priest' && userRole !== 'instructor') {
+    if (section.roles && !section.roles.includes(userRole)) {
       return NextResponse.redirect(new URL(getRoleDashboard(userRole), request.url));
     }
   }
