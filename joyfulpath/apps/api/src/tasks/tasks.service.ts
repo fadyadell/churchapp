@@ -358,11 +358,16 @@ export class TasksService {
       await this.verifyInstructorClassAccess(submission.task.classId, userId);
     }
 
+    if (reviewDto.status === 'approved') reviewDto.status = 'accepted';
+    const accepted = reviewDto.status === 'accepted';
+    reviewDto.xpAwarded = accepted ? (reviewDto.xpAwarded ?? submission.task.xpReward) : 0;
+    reviewDto.pointsAwarded = accepted ? (reviewDto.pointsAwarded ?? submission.task.pointsReward) : 0;
+
     const updatedSubmission = await this.prisma.taskSubmission.update({
       where: { id: submissionId },
       data: {
         status: reviewDto.status,
-        feedback: reviewDto.feedback,
+        feedback: reviewDto.feedback ?? null,
         xpAwarded: reviewDto.xpAwarded,
         pointsAwarded: reviewDto.pointsAwarded,
         reviewedBy: userId,
