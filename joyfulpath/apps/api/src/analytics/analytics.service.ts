@@ -75,11 +75,30 @@ export class AnalyticsService {
       },
     });
 
+    const [
+      totalInstructors,
+      totalParents,
+      totalClasses,
+      pendingSubmissions,
+      pendingRedemptions,
+    ] = await Promise.all([
+      this.prisma.user.count({ where: { role: 'instructor', isActive: true } }),
+      this.prisma.user.count({ where: { role: 'parent', isActive: true } }),
+      this.prisma.class.count({ where: { deletedAt: null } }),
+      this.prisma.taskSubmission.count({ where: { status: 'pending' } }),
+      this.prisma.rewardRedemption.count({ where: { status: 'pending' } }),
+    ]);
+
     return {
       totalStudents,
+      totalInstructors,
+      totalParents,
+      totalClasses,
       activeUsers,
       attendanceRate: Math.round(attendanceRate),
       totalLessons,
+      pendingSubmissions,
+      pendingRedemptions,
     };
   }
   async getStudentAnalytics(

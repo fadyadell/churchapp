@@ -56,10 +56,23 @@ export class InstructorsService {
       take: 5,
     });
 
+    // Reward requests waiting from students in these classes
+    const pendingRedemptions = await this.prisma.rewardRedemption.count({
+      where: {
+        status: 'pending',
+        user: {
+          classMembers: {
+            some: { classId: { in: classIds }, role: 'student' },
+          },
+        },
+      },
+    });
+
     return {
       classes,
       totalStudents,
       pendingGrading,
+      pendingRedemptions,
       recentActivity,
     };
   }

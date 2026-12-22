@@ -70,10 +70,24 @@ export class ParentsService {
         totalPoints: true,
         currentStreak: true,
         schoolYear: true,
+        currentLevel: {
+          select: { levelNumber: true, title: true, titleAr: true },
+        },
       },
       orderBy: { firstName: 'asc' },
     });
-    return { children };
+    const completed = await this.prisma.lessonProgress.groupBy({
+      by: ['userId'],
+      where: { userId: { in: ids }, status: 'completed' },
+      _count: { _all: true },
+    });
+    const done = new Map(completed.map((c) => [c.userId, c._count._all]));
+    return {
+      children: children.map((c) => ({
+        ...c,
+        lessonsCompleted: done.get(c.id) ?? 0,
+      })),
+    };
   }
 
   async attendance(childId: string, user: { userId: string; role: string }) {
