@@ -1,4 +1,6 @@
-import { Injectable, ForbiddenException } from '@nestjs/common';
+import { Injectable, ForbiddenException, NotFoundException, BadRequestException } from '@nestjs/common';
+
+const EDITABLE = ['title', 'description', 'type', 'date', 'time', 'endTime', 'location', 'maxCapacity', 'isPublic'];
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateEventDto } from './dto/create-event.dto';
 
@@ -19,8 +21,9 @@ export class EventsService {
     });
   }
 
-  async findAll(role: string) {
-    const whereClause: any = { date: { gte: new Date() } }; // Upcoming events only
+  async findAll(role: string, includePast = false) {
+    const isStaff = ['admin', 'priest', 'instructor'].includes(role);
+    const whereClause: any = isStaff && includePast ? {} : { date: { gte: new Date() } };
     if (role === 'student' || role === 'parent') {
       whereClause.isPublic = true;
     }
@@ -35,13 +38,16 @@ export class EventsService {
     if (role !== 'admin' && role !== 'priest' && role !== 'instructor') {
       throw new ForbiddenException('Unauthorized to update events');
     }
-    if (updateData.date) {
-      updateData.date = new Date(updateData.date);
+    const data: any = {};
+    for (const k of EDITABLE) if (updateData?.[k] !== undefined) data[k] = updateData[k];
+    if (data.date) data.date = new Date(data.date);
+    if (data.maxCapacity !== undefined) data.maxCapacity = Number(data.maxCapacity);
+    try {
+      return await this.prisma.event.update({ where: { id }, data });
+    } catch (e: any) {
+      if (e?.code === 'P2025') throw new NotFoundException('Event not found');
+      throw e;
     }
-    return this.prisma.event.update({
-      where: { id },
-      data: updateData,
-    });
   }
 
   async remove(id: string, role: string) {
@@ -51,21 +57,49 @@ export class EventsService {
     return this.prisma.event.delete({ where: { id } });
   }
 
+  /** Ids of the events this user has signed up for. */
+  async myRsvps(userId: string) {
+    const rows = await this.prisma.eventRsvp.findMany({
+      where: { userId },
+      select: { eventId: true },
+    });
+    return { registeredEvents: rows.map((r) => r.eventId) };
+  }
+
   async rsvp(eventId: string, userId: string) {
     return this.prisma.$transaction(async (tx) => {
       const event = await tx.event.findUnique({ where: { id: eventId } });
-      if (!event) throw new ForbiddenException('Event not found');
-
-      if (event.currentRsvp >= event.maxCapacity) {
-        throw new ForbiddenException('Event is at maximum capacity');
+      if (!event) throw new NotFoundException('Event not found');
+      const existing = await tx.eventRsvp.findUnique({
+        where: { eventId_userId: { eventId, userId } },
+      });
+      if (existing) {
+        return { success: true, message: 'You are already signed up', event };
       }
-
-      // We just increment currentRsvp for now, realistically we should have an EventRsvp model to prevent double RSVP.
-      // But based on schema, Event has `currentRsvp` and `maxCapacity` only.
-      return tx.event.update({
-        where: { id: eventId },
+      // Conditional increment: only succeeds while there is still room, so two
+      // simultaneous sign-ups can't overfill the event.
+      const bumped = await tx.event.updateMany({
+        where: { id: eventId, currentRsvp: { lt: event.maxCapacity } },
         data: { currentRsvp: { increment: 1 } },
       });
+      if (bumped.count === 0) throw new BadRequestException('Event is at maximum capacity');
+      await tx.eventRsvp.create({ data: { eventId, userId } });
+      const updated = await tx.event.findUnique({ where: { id: eventId } });
+      return { success: true, message: 'You are signed up', event: updated };
+    });
+  }
+
+  async cancelRsvp(eventId: string, userId: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const deleted = await tx.eventRsvp.deleteMany({ where: { eventId, userId } });
+      if (deleted.count === 0) {
+        return { success: true, message: 'You were not signed up' };
+      }
+      await tx.event.updateMany({
+        where: { id: eventId, currentRsvp: { gt: 0 } },
+        data: { currentRsvp: { decrement: 1 } },
+      });
+      return { success: true, message: 'Your sign-up is cancelled' };
     });
   }
 }
