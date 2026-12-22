@@ -6,7 +6,18 @@ import { AllExceptionsFilter } from './common/filters/http-exception.filter';
 import { NullToEmptyInterceptor } from './common/interceptors/null-to-empty.interceptor';
 import helmet from 'helmet';
 
+function assertSecurityConfig() {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    throw new Error('JWT_SECRET is not set. Refusing to start.');
+  }
+  if (process.env.NODE_ENV === 'production' && secret.length < 32) {
+    throw new Error('JWT_SECRET must be at least 32 characters in production.');
+  }
+}
+
 async function bootstrap() {
+  assertSecurityConfig();
   const app = await NestFactory.create(AppModule);
 
   // Security: HTTP headers

@@ -22,7 +22,7 @@ Create a `.env` file in the root based on `.env.example`:
 DATABASE_URL=postgresql://user:password@localhost:5432/joyfulpath?schema=public
 
 # JWT Auth
-JWT_SECRET=your_super_secret_jwt_key
+JWT_SECRET=  # generate with: openssl rand -base64 48 (at least 32 characters)
 
 # Supabase Storage (for avatars/lessons)
 NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
@@ -37,6 +37,11 @@ Apply the database schema to your production database:
 ```bash
 npx prisma generate
 npx prisma migrate deploy
+```
+
+Create the first admin (never run the demo seeds in production; they refuse to run when NODE_ENV=production):
+```bash
+SEED_ADMIN_USERNAME=... SEED_ADMIN_PASSWORD=... npm run seed:admin -w @joyfulpath/database
 ```
 
 ## 5. Storage Setup
