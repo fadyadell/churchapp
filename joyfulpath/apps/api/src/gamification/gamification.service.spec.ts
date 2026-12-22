@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { GamificationService } from './gamification.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { SettingsService } from '../settings/settings.service';
 
 describe('GamificationService', () => {
   let service: GamificationService;
@@ -10,6 +11,10 @@ describe('GamificationService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         GamificationService,
+        {
+          provide: SettingsService,
+          useValue: { get: jest.fn().mockResolvedValue({ xpMultiplier: 1 }) },
+        },
         {
           provide: PrismaService,
           useValue: {

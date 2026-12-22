@@ -1119,3 +1119,12 @@ model PrayerAmen {
   @@unique([prayerRequestId, userId])
   @@map("prayer_amens")
 }
+
+/// App-wide settings that admins change from the settings page (key -> JSON value).
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("app_settings")
+}

@@ -1,11 +1,15 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { SettingsService } from '../settings/settings.service';
 
 @Injectable()
 export class GamificationService {
   private readonly logger = new Logger(GamificationService.name);
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private settings: SettingsService,
+  ) {}
 
   /**
    * Award any badges whose criteria the user now meets. criteriaType is one of:
@@ -156,6 +160,8 @@ export class GamificationService {
     pointsAwarded: number,
   ) {
     if (xpAwarded <= 0 && pointsAwarded <= 0) return;
+    const multiplier = (await this.settings.get()).xpMultiplier || 1;
+    xpAwarded = Math.round(xpAwarded * multiplier);
 
     try {
       await this.prisma.$transaction(async (tx) => {

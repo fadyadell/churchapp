@@ -33,6 +33,7 @@ import { MailModule } from './mail/mail.module';
 import { RedisModule } from './redis/redis.module';
 import { AdminModule } from './admin/admin.module';
 import { MeModule } from './me/me.module';
+import { SettingsModule } from './settings/settings.module';
 
 @Module({
   imports: [
@@ -76,6 +77,7 @@ import { MeModule } from './me/me.module';
     RedisModule,
     AdminModule,
     MeModule,
+    SettingsModule,
   ],
   controllers: [AppController],
   providers: [

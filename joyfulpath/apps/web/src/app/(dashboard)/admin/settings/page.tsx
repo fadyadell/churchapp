@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { Card, CardContent, CardTitle, CardHeader, Button, Input } from '@/components/ui';
 import { useNotificationStore } from '@/stores/notifications.store';
+import { apiClient } from '@/lib/apiClient';
 
 export default function AdminSettings() {
   const tNav = useTranslations('nav');
@@ -16,20 +17,34 @@ export default function AdminSettings() {
   const [maintenance, setMaintenance] = useState(false);
   const [allowRegister, setAllowRegister] = useState(true);
   const [xpMultiplier, setXpMultiplier] = useState(1);
-  const [backupLoading, setBackupLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
 
+  useEffect(() => {
+    apiClient
+      .get('/admin/settings')
+      .then((s: any) => {
+        setMaintenance(!!s.maintenanceMode);
+        setAllowRegister(!!s.allowRegistrations);
+        setXpMultiplier(Number(s.xpMultiplier) || 1);
+      })
+      .catch((e: any) => addToast(e?.message || tCommon('error'), 'error'));
+  }, [addToast, tCommon]);
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    addToast(tSettings('settingsSaved'), 'success');
-  };
-
-  const handleBackup = async () => {
-    setBackupLoading(true);
-    // Simulate database backup operation
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-    setBackupLoading(false);
-    addToast(tSettings('backupSuccess'), 'success');
+    setSaving(true);
+    try {
+      await apiClient.patch('/admin/settings', {
+        maintenanceMode: maintenance,
+        allowRegistrations: allowRegister,
+        xpMultiplier,
+      });
+      addToast(tSettings('settingsSaved'), 'success');
+    } catch (err: any) {
+      addToast(err?.message || tCommon('error'), 'error');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -99,28 +114,15 @@ export default function AdminSettings() {
           </CardContent>
         </Card>
 
-        {/* Actions panel */}
-        <Card className="border border-outline-variant bg-surface-container-lowest shadow-sm">
-          <CardHeader>
-            <CardTitle className="text-lg font-black">{tSettings('maintenanceActions')}</CardTitle>
-          </CardHeader>
-          <CardContent className="p-6 pt-0 flex gap-4 flex-wrap">
-            <Button
-              variant="secondary"
-              size="sm"
-              type="button"
-              loading={backupLoading}
-              onClick={handleBackup}
-              icon="backup"
-              iconPosition="start"
-            >
-              {tSettings('backupDb')}
-            </Button>
-          </CardContent>
-        </Card>
+        {/* Backups are made by the database host, not from this page. */}
+        <p className="text-xs text-on-surface-variant">
+          {isAr
+            ? 'النسخ الاحتياطي لقاعدة البيانات يتم من خلال مزود قاعدة البيانات (مثل النسخ اليومي التلقائي).'
+            : "Database backups are made by your database host (for example its daily automatic backups)."}
+        </p>
 
         <div className="flex justify-end gap-3 pt-2">
-          <Button variant="primary" size="md" type="submit">
+          <Button variant="primary" size="md" type="submit" loading={saving}>
             {tSettings('saveSettings')}
           </Button>
         </div>

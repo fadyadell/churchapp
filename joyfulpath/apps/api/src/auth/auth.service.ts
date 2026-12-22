@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -11,6 +12,7 @@ import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertStrongEnough } from '../common/security/passwords';
 import { RegisterDto } from './dto/register.dto';
+import { SettingsService } from '../settings/settings.service';
 
 const INVALID = 'Invalid credentials';
 const DUMMY_HASH = bcrypt.hashSync('timing-equaliser', 10);
@@ -26,6 +28,7 @@ export class AuthService {
     private usersService: UsersService,
     private jwtService: JwtService,
     private prisma: PrismaService,
+    private settings: SettingsService,
   ) {}
 
   async signIn(username: string, pass: string, role: string): Promise<any> {
@@ -50,6 +53,14 @@ export class AuthService {
       throw new UnauthorizedException(INVALID);
     if (!user.isActive || user.deletedAt || user.accountStatus === 'archived') {
       throw new UnauthorizedException('Account is deactivated');
+    }
+    if (
+      !['admin', 'priest'].includes(user.role) &&
+      (await this.settings.get()).maintenanceMode
+    ) {
+      throw new UnauthorizedException(
+        'JoyfulPath is under maintenance. Please try again later.',
+      );
     }
     if (user.accountStatus === 'pending') {
       throw new UnauthorizedException('Your account is waiting for approval');
@@ -88,6 +99,11 @@ export class AuthService {
 
   /** Self-registration for students and parents. The account waits for an admin to approve it. */
   async register(dto: RegisterDto) {
+    if (!(await this.settings.get()).allowRegistrations) {
+      throw new ForbiddenException(
+        'New accounts are created by the servants for now.',
+      );
+    }
     assertStrongEnough(dto.password);
     const username = dto.username.trim();
     const email = dto.email?.trim().toLowerCase() || null;
