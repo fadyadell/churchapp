@@ -5,6 +5,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AllExceptionsFilter } from './common/filters/http-exception.filter';
 import { NullToEmptyInterceptor } from './common/interceptors/null-to-empty.interceptor';
 import helmet from 'helmet';
+import { NestExpressApplication } from '@nestjs/platform-express';
 
 function assertSecurityConfig() {
   const secret = process.env.JWT_SECRET;
@@ -18,7 +19,15 @@ function assertSecurityConfig() {
 
 async function bootstrap() {
   assertSecurityConfig();
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  // Behind the Next.js rewrite or a load balancer, every request arrives from the proxy.
+  // Trusting it lets rate limiting see each visitor's own IP instead of one shared IP.
+  // TRUST_PROXY: number of proxy hops (default 1), or "false" to turn off.
+  const trustProxy = process.env.TRUST_PROXY ?? '1';
+  if (trustProxy !== 'false') {
+    app.set('trust proxy', /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy);
+  }
 
   // Security: HTTP headers
   app.use(helmet());
@@ -46,7 +55,10 @@ async function bootstrap() {
     .addBearerAuth()
     .build();
   const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api/docs', app, document);
+  // API docs are useful in development but list every route, so they stay off in production.
+  if (process.env.NODE_ENV !== 'production' || process.env.ENABLE_API_DOCS === 'true') {
+    SwaggerModule.setup('api/docs', app, document);
+  }
 
   await app.listen(process.env.PORT || 3001, '0.0.0.0');
 }
