@@ -362,6 +362,11 @@ export class UsersService {
     throw new ForbiddenException();
   }
 
+  /** The full row, password hash included. Only for checking a password. */
+  async findByIdWithHash(id: string): Promise<User | null> {
+    return this.prisma.user.findUnique({ where: { id } });
+  }
+
   async findByUsernameOrEmail(identifier: string): Promise<User | null> {
     return this.prisma.user.findFirst({
       where: {

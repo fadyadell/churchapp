@@ -128,8 +128,19 @@ export class AuthService {
     return this.jwtService.signAsync(this.accessPayload(user));
   }
 
-  async changePassword(userId: string, newPass: string): Promise<string> {
+  async changePassword(
+    userId: string,
+    newPass: string,
+    currentPassword?: string,
+  ): Promise<string> {
     assertStrongEnough(newPass);
+    // The mobile app sends the current password; check it when it is given.
+    if (currentPassword !== undefined) {
+      const user = await this.usersService.findByIdWithHash(userId);
+      const ok =
+        !!user && (await bcrypt.compare(currentPassword, user.passwordHash));
+      if (!ok) throw new BadRequestException('Current password is incorrect');
+    }
     await this.usersService.changePassword(userId, newPass);
     return this.refreshToken(userId);
   }

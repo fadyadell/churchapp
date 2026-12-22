@@ -96,10 +96,12 @@ export class AuthController {
     @Req() req: any,
     @Body('password') password: string,
     @Res({ passthrough: true }) response: any,
+    @Body('currentPassword') currentPassword?: string,
   ) {
     const newToken = await this.authService.changePassword(
       req.user.userId,
       password,
+      currentPassword,
     );
 
     response.cookie('ACCESS_TOKEN', newToken, {
