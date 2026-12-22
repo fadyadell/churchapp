@@ -3,13 +3,17 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Card, CardContent, CardHeader, CardTitle, Button, Input } from '@/components/ui';
-import { useAppStore } from '@/stores/app.store';
+import { useApiData } from '@/hooks/useApiData';
+import { apiClient } from '@/lib/apiClient';
+import { useNotificationStore } from '@/stores/notifications.store';
 
 export default function StudentPrayers() {
   const tCommon = useTranslations('common');
   const tNav = useTranslations('nav');
   
-  const { prayers, addPrayer, amenPrayer, points, addPoints, xp, addXP } = useAppStore();
+  const addToast = useNotificationStore((st) => st.addToast);
+  const { data, setData, reload } = useApiData<any[]>('/prayer-requests');
+  const prayers = data ?? [];
   const [activeTab, setActiveTab] = useState<'all' | 'my'>('all');
   const [content, setContent] = useState('');
   const [type, setType] = useState<'prayer' | 'thanksgiving'>('prayer');
@@ -17,34 +21,34 @@ export default function StudentPrayers() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Filter lists
-  const publicPrayers = prayers?.filter((p) => !p.isPrivate);
-  const myPrayers = prayers?.filter((p) => p.studentName === 'Jonathan'); // Jonathan is the mock student user
+  const publicPrayers = prayers.filter((p) => !p.isPrivate);
+  const myPrayers = prayers.filter((p) => p.isMine);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!content.trim()) return;
-
     setIsSubmitting(true);
-    
-    // Simulate submission delay
-    setTimeout(() => {
-      addPrayer(type, content, isPrivate, 'Jonathan');
-      
-      // Award XP for submitting a prayer (Phase 2 community engagement reward)
-      addXP(10);
-      addPoints(2);
-      
+    try {
+      await apiClient.post('/prayer-requests', { type, body: content.trim(), isPrivate });
       setContent('');
       setIsPrivate(false);
+      await reload();
+    } catch (err: any) {
+      addToast(err?.message || tCommon('error'), 'error');
+    } finally {
       setIsSubmitting(false);
-    }, 400);
+    }
   };
 
-  const handleAmen = (id: string) => {
-    amenPrayer(id);
-    // Reward student with 1 point for encouraging others (Prayer Warrior track!)
-    addPoints(1);
-    addXP(2);
+  const handleAmen = async (id: string) => {
+    try {
+      const res = await apiClient.post(`/prayer-requests/${id}/amen`);
+      setData((list) =>
+        (list ?? []).map((p) => (p.id === id ? { ...p, isPrayedFor: res.isPrayedFor, prayedCount: res.prayedCount } : p)),
+      );
+    } catch (err: any) {
+      addToast(err?.message || tCommon('error'), 'error');
+    }
   };
 
   return (

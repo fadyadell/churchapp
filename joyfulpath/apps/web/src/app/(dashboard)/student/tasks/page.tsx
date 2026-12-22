@@ -4,7 +4,6 @@ import { useState, useRef, useEffect } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { Card, CardContent, CardTitle, Button, Modal, BadgeTag, ProgressBar } from '@/components/ui';
 import { useNotificationStore } from '@/stores/notifications.store';
-import { useAppStore } from '@/stores/app.store';
 
 interface UploadedFile {
  name: string;
@@ -19,7 +18,6 @@ export default function StudentTasks() {
  const tCommon = useTranslations('common');
  const addToast = useNotificationStore(s => s.addToast);
  
- const { addActivity } = useAppStore();
  
  const [localTasks, setLocalTasks] = useState<any[]>([]);
  const [isLoading, setIsLoading] = useState(true);
@@ -158,13 +156,6 @@ export default function StudentTasks() {
             ? { ...t, status: 'pending', submittedFile: uploadedFile || undefined }
             : t
         )
-      );
-      
-      addActivity(
-        'Student',
-        'task_completed',
-        `Submitted task: ${selectedTask.titleEn}`,
-        `تم تسليم المهمة: ${selectedTask.titleAr}`
       );
       
       setSelectedTask(null);

@@ -4,7 +4,7 @@ import { useTranslations, useLocale } from 'next-intl';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle, ProgressBar, Button, PageTransition, HeroBanner, StatCard, StaggerContainer, StaggerItem } from '@/components/ui';
-import { useAppStore } from '@/stores/app.store';
+import { useMeSummary } from '@/hooks/useApiData';
 
 export default function StudentDashboard() {
   const t = useTranslations('dashboard');
@@ -14,39 +14,21 @@ export default function StudentDashboard() {
   const tGamification = useTranslations('gamification');
 
 
-  const { xp, points, level, streak, challenges, activities } = useAppStore();
+  const { data: summary, loading, error } = useMeSummary();
+  const xp = summary?.xp ?? 0;
+  const points = summary?.points ?? 0;
+  const streak = summary?.streak ?? 0;
+  const challenges = summary?.challenges ?? [];
+  const activities = summary?.activities ?? [];
 
-  // Level computation logic helper
   const currentXP = xp;
-  const currentLevelNum = level;
-  
-  // Custom titles for levels based on currentLevelNum
-  const levelTitles: Record<number, string> = {
-    1: 'Seedling',
-    2: 'Little Lamb',
-    3: 'Bright Light',
-    4: 'Bible Buddy',
-    5: 'Story Keeper',
-    6: 'Verse Master',
-    7: 'Faith Seeker',
-    8: 'Prayer Hero',
-    9: 'Wisdom Scout',
-    10: 'Young Explorer',
-  };
-  const currentLevelTitle = levelTitles[currentLevelNum] || 'Faith Explorer';
+  const currentLevelNum = summary?.level.number ?? 1;
+  const currentLevelTitle =
+    (isAr ? summary?.level.titleAr : summary?.level.title) || summary?.level.title || '';
 
-  // XP bounds
-  const getLevelMaxXP = (lvl: number) => {
-    const bounds = [0, 100, 250, 500, 800, 1200, 1700, 2300, 3000, 4000, 5200, 6800, 9000, 12000, 16000, 999999];
-    return bounds[lvl] || 100;
-  };
-  const getLevelMinXP = (lvl: number) => {
-    const bounds = [0, 100, 250, 500, 800, 1200, 1700, 2300, 3000, 4000, 5200, 6800, 9000, 12000, 16000, 999999];
-    return bounds[lvl - 1] || 0;
-  };
-
-  const minXp = getLevelMinXP(currentLevelNum);
-  const maxXp = getLevelMaxXP(currentLevelNum);
+  // XP bounds come from the levels stored on the server
+  const minXp = summary?.level.minXp ?? 0;
+  const maxXp = summary?.level.maxXp ?? 0;
   const xpInLevel = currentXP - minXp;
   const levelRange = maxXp - minXp;
   const progressPct = levelRange > 0 ? Math.min(100, Math.max(0, (xpInLevel / levelRange) * 100)) : 100;
@@ -55,12 +37,27 @@ export default function StudentDashboard() {
   // Active Daily Challenge for preview
   const activeDaily = challenges.find((c) => c.type === 'daily' && !c.claimed);
 
+  if (loading && !summary) {
+    return (
+      <div className="flex items-center justify-center min-h-[40vh] text-on-surface-variant text-sm font-bold">
+        {tCommon('loading')}
+      </div>
+    );
+  }
+
   return (
     <PageTransition className="space-y-6">
+      {error && (
+        <div className="rounded-xl border border-error/40 bg-error/5 p-3 text-sm text-error font-bold">{error}</div>
+      )}
       {/* Welcome Banner */}
       <HeroBanner
         title={t('welcomeMessage', { xpNeeded, nextLevel: currentLevelNum + 1 })}
-        subtitle="You are making fantastic progress! Complete today's lesson to earn more XP and unlock the next wisdom badge."
+        subtitle={
+          isAr
+            ? 'أكمل درس اليوم لتجمع المزيد من نقاط الخبرة وتفتح الشارة التالية.'
+            : "Complete today's lesson to earn more XP and unlock the next badge."
+        }
       >
         <div className="absolute right-0 bottom-0 top-0 w-1/3 hidden md:block opacity-90 mix-blend-luminosity hover:mix-blend-normal transition-all duration-700">
           <Image 
@@ -281,6 +278,11 @@ export default function StudentDashboard() {
           <Card className="border border-outline-variant bg-surface-container-lowest shadow-sm">
             <CardContent className="p-0">
               <div className="divide-y divide-outline-variant/60">
+                {activities.length === 0 && (
+                  <p className="p-4 text-xs text-on-surface-variant font-medium">
+                    {isAr ? 'لا يوجد نشاط بعد. ابدأ درساً أو اختباراً!' : 'No activity yet. Start a lesson or a quiz!'}
+                  </p>
+                )}
                 {activities.slice(0, 4).map((activity) => {
                   const detail = isAr ? activity.detailAr : activity.detail;
                   
@@ -306,7 +308,9 @@ export default function StudentDashboard() {
                         </div>
                         <div>
                           <p className="text-xs font-bold text-on-surface">{detail}</p>
-                          <p className="text-[10px] text-on-surface-variant font-medium">By {activity.studentName}</p>
+                          <p suppressHydrationWarning className="text-[10px] text-on-surface-variant font-medium">
+                            {new Date(activity.createdAt).toLocaleDateString()}
+                          </p>
                         </div>
                       </div>
                       <span suppressHydrationWarning className="text-[10px] text-outline font-bold">

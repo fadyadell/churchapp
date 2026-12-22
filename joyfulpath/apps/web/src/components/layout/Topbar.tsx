@@ -29,7 +29,7 @@ export function Topbar() {
   const tAuth = useTranslations('auth');
   const tGamification = useTranslations('gamification');
   const currentLocale = useLocale();
-  const { xp, points, toggleMobileSidebar } = useAppStore();
+  const { toggleMobileSidebar } = useAppStore();
 
   const handleLocaleSwitch = () => {
     const nextLocale = currentLocale === 'en' ? 'ar' : 'en';
@@ -55,8 +55,9 @@ export function Topbar() {
   const user = profile;
   const isStudent = user?.role === 'student';
   
-  const dynamicXP = isStudent ? xp : (user?.total_xp || 0);
-  const dynamicPoints = isStudent ? points : (user?.total_points || 0);
+  // XP and points come from the signed-in user's record on the server.
+  const dynamicXP = user?.total_xp || 0;
+  const dynamicPoints = user?.total_points || 0;
 
   // Role translation mapping
   const roleTranslations: Record<string, string> = {

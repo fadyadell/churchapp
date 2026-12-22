@@ -3,27 +3,47 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Card, CardContent, ProgressBar, Button } from '@/components/ui';
-import { useAppStore } from '@/stores/app.store';
+import { useMeJourney, useMeSummary } from '@/hooks/useApiData';
 
 export default function MyJourneyPage() {
   const currentLocale = useLocale();
   const tNav = useTranslations('nav');
-  const [activeNode, setActiveNode] = useState<number | null>(3);
-  
-  const { xp, level, points, streak, readingPlans, memorizedVerses } = useAppStore();
+  const { data: summary } = useMeSummary();
+  const { data: journey } = useMeJourney();
+  const xp = summary?.xp ?? 0;
+  const level = summary?.level.number ?? 1;
+  const points = summary?.points ?? 0;
+  const streak = summary?.streak ?? 0;
+  const readingPlans = journey?.readingPlans ?? [];
+  const memorizedVerses = journey?.memorizedVerses ?? [];
 
-  const totalChapters = readingPlans.reduce((acc: number, p: { chapters: any[] }) => acc + p.chapters.length, 0);
-  const readChapters = readingPlans.reduce((acc: number, p: { chapters: { read: boolean }[] }) => acc + p.chapters?.filter(c => c.read).length, 0);
+  const totalChapters = readingPlans.reduce((acc, p) => acc + p.chapters.length, 0);
+  const readChapters = readingPlans.reduce((acc, p) => acc + p.chapters.filter((c) => c.read).length, 0);
   const readingProgress = totalChapters > 0 ? Math.round((readChapters / totalChapters) * 100) : 0;
-  const masteredVerses = memorizedVerses?.filter((v: { isMastered: boolean }) => v.isMastered).length;
+  const masteredVerses = memorizedVerses.filter((v) => v.isMastered).length;
 
-  const mapNodes = [
-    { id: 1, titleEn: 'Day 1: Genesis 1', titleAr: 'اليوم ١: سفر التكوين ١', status: 'completed', top: '82%', right: '15%' },
-    { id: 2, titleEn: 'Day 2: Genesis 2', titleAr: 'اليوم ٢: سفر التكوين ٢', status: 'completed', top: '65%', right: '70%' },
-    { id: 3, titleEn: 'Day 3: Genesis 3', titleAr: 'اليوم ٣: سفر التكوين ٣', status: 'current', top: '45%', right: '25%' },
-    { id: 4, titleEn: 'Day 4: Genesis 4', titleAr: 'اليوم ٤: سفر التكوين ٤', status: 'locked', top: '25%', right: '65%' },
-    { id: 5, titleEn: 'Destination: Church', titleAr: 'المحطة الأخيرة: الكنيسة', status: 'destination', top: '5%', right: '45%' },
+  // The map shows four days of the newest plan around the next unread day, then the destination.
+  const plan = readingPlans[0];
+  const days = plan?.chapters ?? [];
+  const nextIdx = Math.max(0, days.findIndex((d) => !d.read));
+  const firstIdx = Math.max(0, Math.min(nextIdx - 2, days.length - 4));
+  const positions = [
+    { top: '82%', right: '15%' },
+    { top: '65%', right: '70%' },
+    { top: '45%', right: '25%' },
+    { top: '25%', right: '65%' },
   ];
+  const mapNodes = [
+    ...days.slice(firstIdx, firstIdx + 4).map((d, i) => ({
+      id: d.day,
+      titleEn: `Day ${d.day}: ${d.reference}`,
+      titleAr: `اليوم ${d.day}: ${d.reference}`,
+      status: d.read ? 'completed' : firstIdx + i === nextIdx ? 'current' : 'locked',
+      ...positions[i],
+    })),
+    { id: 0, titleEn: 'Destination: Church', titleAr: 'المحطة الأخيرة: الكنيسة', status: 'destination', top: '5%', right: '45%' },
+  ];
+  const [activeNode, setActiveNode] = useState<number | null>(null);
 
   return (
     <div className="space-y-8 animate-[slide-up_0.4s_ease-out]">

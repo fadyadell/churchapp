@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { Card, CardContent, CardTitle, CardDescription, Button, ProgressBar } from '@/components/ui';
-import { useAppStore } from '@/stores/app.store';
+import { useMeJourney } from '@/hooks/useApiData';
+import { apiClient } from '@/lib/apiClient';
 import { useNotificationStore } from '@/stores/notifications.store';
 
 // Saint characters for Memory Match Game
@@ -27,13 +28,54 @@ export default function StudentGames() {
  const tCommon = useTranslations('common');
  const addToast = useNotificationStore(s => s.addToast);
  
- const { 
- xp, addXP, 
- points, addPoints, 
- readingPlans, toggleChapterRead, 
- memorizedVerses, updateVerseProgress,
- incrementChallenge
- } = useAppStore();
+ const { data: journey, reload: reloadJourney } = useMeJourney();
+ const readingPlans = journey?.readingPlans ?? [];
+ const memorizedVerses = journey?.memorizedVerses ?? [];
+ const [newVerse, setNewVerse] = useState({ reference: '', text: '' });
+
+ // Rewards are decided by the server (fixed per game, a few rewarded plays per day).
+ const completeGame = async (gameType: string, score = 0, label = 'Game') => {
+ try {
+ const res = await apiClient.post('/games/complete', { gameType, score });
+ addToast(
+ res.xpAwarded > 0
+ ? `${label} complete! You earned +${res.xpAwarded} XP and +${res.pointsAwarded} points!`
+ : `${label} complete! You've had today's rewards for this game, but keep practising.`,
+ 'success',
+ );
+ } catch (e: any) {
+ addToast(e?.message || tCommon('error'), 'error');
+ }
+ };
+
+ const toggleChapterRead = async (planId: string, day: number, read: boolean) => {
+ try {
+ await apiClient.post(`/reading-plans/${planId}/progress`, { day, read: !read });
+ reloadJourney();
+ } catch (e: any) {
+ addToast(e?.message || tCommon('error'), 'error');
+ }
+ };
+
+ const setMastered = async (id: string, isMastered: boolean) => {
+ try {
+ await apiClient.patch(`/me/verses/${id}`, { isMastered });
+ reloadJourney();
+ } catch (e: any) {
+ addToast(e?.message || tCommon('error'), 'error');
+ }
+ };
+
+ const addVerse = async () => {
+ if (!newVerse.reference.trim() || !newVerse.text.trim()) return;
+ try {
+ await apiClient.post('/me/verses', newVerse);
+ setNewVerse({ reference: '', text: '' });
+ reloadJourney();
+ } catch (e: any) {
+ addToast(e?.message || tCommon('error'), 'error');
+ }
+ };
 
  const [activeHubTab, setActiveHubTab] = useState<'games' | 'reading' | 'memorization'>('games');
  const [activeGame, setActiveGame] = useState<'none' | 'verse_builder' | 'memory_match' | 'guess_saint'>('none');
@@ -81,11 +123,7 @@ export default function StudentGames() {
  const parsedText = nextSelected.join(' ');
  if (parsedText.toLowerCase() === originalVerse.text.toLowerCase()) {
  setVerseCompleted(true);
- addXP(20);
- addPoints(5);
- // Daily challenge increment (counts as game completion)
- incrementChallenge('daily', 1);
- addToast('Verse Builder Complete! You earned +20 XP and +5 Points!', 'success');
+ completeGame('verse_builder', 100, 'Verse Builder');
  } else {
  addToast('Oops, the order is incorrect. Let\'s try again!', 'error');
  initVerseBuilder();
@@ -135,10 +173,7 @@ export default function StudentGames() {
  useEffect(() => {
  if (matchedPairs.length === 6 && shuffledCards.length > 0) {
  setTimeout(() => {
- addXP(30);
- addPoints(8);
- incrementChallenge('daily', 1);
- addToast(`Congratulations! You solved the Memory Match in ${movesCount} moves! Earned +30 XP and +8 Points!`, 'success');
+ completeGame('memory_match', Math.max(0, 100 - movesCount * 5), `Memory Match in ${movesCount} moves`);
  setActiveGame('none');
  }, 500);
  }
@@ -412,9 +447,8 @@ export default function StudentGames() {
  className="rounded-xl font-bold"
  onClick={() => {
  if (opt === saintClues[saintStep].name) {
- addXP(25);
- addPoints(5);
- setGuessFeedback(`Correct! It's ${opt}! (+25 XP)`);
+ completeGame('guess_saint', 100, 'Guess the Saint');
+ setGuessFeedback(`Correct! It's ${opt}!`);
  } else {
  addToast('Not quite! Try another guess.', 'error');
  }
@@ -434,9 +468,13 @@ export default function StudentGames() {
  {/* Hub Tabs: Bible Reading Tracker */}
  {activeHubTab === 'reading' && (
  <div className="space-y-6 max-w-2xl mx-auto">
- {readingPlans?.map((plan) => {
- const completedCount = plan.chapters?.filter((c) => c.read).length;
- const progressPct = (completedCount / plan.chapters.length) * 100;
+ {readingPlans.length === 0 && (
+ <p className="text-sm text-center text-on-surface-variant font-medium">No reading plans yet. Your servants will add one soon.</p>
+ )}
+ {readingPlans.map((plan) => {
+ const completedCount = plan.chapters.filter((c) => c.read).length;
+ const progressPct = plan.chapters.length ? (completedCount / plan.chapters.length) * 100 : 0;
+ const finished = plan.chapters.length > 0 && completedCount === plan.chapters.length;
  
  return (
  <Card key={plan.id} className="border border-outline-variant bg-surface-container-lowest shadow-card hover:shadow-card transition-all">
@@ -447,10 +485,10 @@ export default function StudentGames() {
  {plan.title}
  </h3>
  <p className="text-xs text-on-surface-variant font-bold">
- Reward: +{plan.xpReward} XP upon full completion
+ +10 XP for each day you read{plan.streak ? ` · 🔥 ${plan.streak}` : ''}
  </p>
  </div>
- {plan.completed && (
+ {finished && (
  <span className="bg-emerald-50 text-emerald-600 border border-emerald-200 px-3 py-1 rounded-full text-[10px] font-extrabold flex items-center gap-1 uppercase select-none">
  <span className="material-symbols-outlined text-[14px]">check_circle</span>
  Plan Finished
@@ -472,7 +510,7 @@ export default function StudentGames() {
  {plan.chapters?.map((ch, idx) => (
  <button
  key={idx}
- onClick={() => toggleChapterRead(plan.id, ch.book, ch.chapter)}
+ onClick={() => toggleChapterRead(plan.id, ch.day, ch.read)}
  className={`py-1.5 px-3 rounded-xl border text-xs font-black transition-all flex items-center gap-1.5 ${
  ch.read
  ? 'bg-emerald-50 border-emerald-300 text-emerald-700 shadow-card'
@@ -482,7 +520,7 @@ export default function StudentGames() {
  <span className="material-symbols-outlined text-[16px]">
  {ch.read ? 'check_box' : 'check_box_outline_blank'}
  </span>
- {ch.book} {ch.chapter}
+ {ch.reference}
  </button>
  ))}
  </div>
@@ -497,7 +535,27 @@ export default function StudentGames() {
  {/* Hub Tabs: Verse Memorization */}
  {activeHubTab === 'memorization' && (
  <div className="space-y-6 max-w-2xl mx-auto">
- {memorizedVerses?.map((verse) => (
+ <Card className="border border-outline-variant bg-surface-container-lowest">
+ <CardContent className="p-4 space-y-2">
+ <span className="text-xs font-bold text-on-surface-variant block">Add a verse to memorize</span>
+ <input
+ className="w-full h-10 px-3 rounded-xl border border-outline-variant bg-transparent text-sm"
+ placeholder="Reference, e.g. John 3:16"
+ value={newVerse.reference}
+ onChange={(e) => setNewVerse((v) => ({ ...v, reference: e.target.value }))}
+ />
+ <textarea
+ className="w-full min-h-[70px] p-3 rounded-xl border border-outline-variant bg-transparent text-sm"
+ placeholder="Verse text"
+ value={newVerse.text}
+ onChange={(e) => setNewVerse((v) => ({ ...v, text: e.target.value }))}
+ />
+ <Button variant="primary" size="sm" onClick={addVerse} disabled={!newVerse.reference.trim() || !newVerse.text.trim()}>
+ Add verse
+ </Button>
+ </CardContent>
+ </Card>
+ {memorizedVerses.map((verse) => (
  <Card key={verse.id} className="border border-outline-variant bg-surface-container-lowest shadow-card hover:shadow-card transition-all">
  <CardContent className="p-6 space-y-4">
  <div className="flex justify-between items-start gap-4">
@@ -519,38 +577,16 @@ export default function StudentGames() {
  <p className="text-sm font-semibold text-on-surface leading-relaxed">
  {verse.text}
  </p>
- <p className="text-sm font-semibold text-on-surface-variant leading-relaxed text-end border-t border-outline-variant/30 pt-2.5" dir="rtl">
- {verse.textAr}
- </p>
  </div>
 
- {/* Slider */}
- <div className="space-y-3 pt-2">
- <div className="flex justify-between items-center text-xs font-bold text-on-surface-variant">
- <span>Memorization Confidence Level</span>
- <span>{verse.progress}%</span>
- </div>
- 
- <div className="flex items-center gap-4">
- <input
- type="range"
- min="0"
- max="100"
- step="10"
- value={verse.progress}
- onChange={(e) => {
- const nextProg = Number(e.target.value);
- updateVerseProgress(verse.id, nextProg);
- if (nextProg === 100 && !verse.isMastered) {
- addXP(25);
- addPoints(5);
- addToast(`Awesome! You mastered "${verse.reference}"! Earned +25 XP and +5 Points!`, 'success');
- }
- }}
- className="flex-1 accent-primary h-2 bg-surface-container-high rounded-lg appearance-none cursor-pointer"
- />
- <span className="text-xs font-extrabold text-on-surface">{verse.progress === 100 ? 'Mastered' : verse.progress === 0 ? 'Not Started' : 'Learning'}</span>
- </div>
+ <div className="flex justify-end pt-2">
+ <Button
+ variant={verse.isMastered ? 'outline' : 'primary'}
+ size="sm"
+ onClick={() => setMastered(verse.id, !verse.isMastered)}
+ >
+ {verse.isMastered ? 'Practise again' : 'I know it by heart'}
+ </Button>
  </div>
  </CardContent>
  </Card>

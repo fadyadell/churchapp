@@ -1,19 +1,36 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { Card, CardContent, CardTitle, ProgressBar, Button } from '@/components/ui';
-import { useAppStore } from '@/stores/app.store';
+import { useMeChallenges } from '@/hooks/useApiData';
+import { apiClient } from '@/lib/apiClient';
 import { useNotificationStore } from '@/stores/notifications.store';
 
 export default function StudentChallenges() {
   const tNav = useTranslations('nav');
   const tCommon = useTranslations('common');
-  const { challenges, claimChallengeReward } = useAppStore();
+  const isAr = useLocale() === 'ar';
+  const { data, reload, error } = useMeChallenges();
+  const challenges = (data ?? []).map((c) => ({
+    ...c,
+    title: isAr ? c.titleAr : c.title,
+    description: isAr ? c.descriptionAr : c.description,
+  }));
   const addToast = useNotificationStore(s => s.addToast);
 
-  const handleClaim = (id: string, title: string) => {
-    claimChallengeReward(id);
-    addToast(`Congratulations! You have claimed your rewards for completing the "${title}" challenge!`, 'success');
+  const handleClaim = async (id: string, title: string) => {
+    try {
+      const res = await apiClient.post(`/me/challenges/${id}/claim`);
+      addToast(
+        isAr
+          ? `مبروك! حصلت على +${res.xpAwarded} XP و +${res.pointsAwarded} نقطة من تحدي "${title}"`
+          : `Well done! You got +${res.xpAwarded} XP and +${res.pointsAwarded} points for "${title}".`,
+        'success',
+      );
+      reload();
+    } catch (e: any) {
+      addToast(e?.message || tCommon('error'), 'error');
+    }
   };
 
   return (
@@ -26,6 +43,10 @@ export default function StudentChallenges() {
           Complete daily, weekly, and seasonal objectives to earn bonus XP and redeemable points!
         </p>
       </div>
+
+      {error && (
+        <div className="rounded-xl border border-error/40 bg-error/5 p-3 text-sm text-error font-bold">{error}</div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Daily Challenges */}

@@ -4,7 +4,6 @@ import { useState, useMemo, useCallback, useEffect } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { Card, CardContent, CardTitle, Button, Modal, SearchBar } from '@/components/ui';
 import { useNotificationStore } from '@/stores/notifications.store';
-import { useAppStore } from '@/stores/app.store';
 
 interface SubmissionFile {
   name: string;
@@ -36,7 +35,6 @@ export default function InstructorTasks() {
   const tTasks = useTranslations('tasks');
   const tCommon = useTranslations('common');
   const addToast = useNotificationStore(s => s.addToast);
-  const { addTask } = useAppStore();
 
   const locale = useLocale();
   const isAr = locale === 'ar';

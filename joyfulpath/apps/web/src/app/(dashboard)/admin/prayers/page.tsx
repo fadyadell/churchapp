@@ -3,13 +3,15 @@
 import { useState, useMemo, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
 import { Card, CardContent, CardTitle, Button, Input, SearchBar } from '@/components/ui';
-import { useAppStore } from '@/stores/app.store';
+import { useApiData } from '@/hooks/useApiData';
+import { apiClient } from '@/lib/apiClient';
 import { useNotificationStore } from '@/stores/notifications.store';
 
 export default function InstructorPrayers() {
   const tNav = useTranslations('nav');
   const tCommon = useTranslations('common');
-  const { prayers, respondPrayer, markPrayedFor } = useAppStore();
+  const { data, reload } = useApiData<any[]>('/prayer-requests');
+  const prayers = data ?? [];
   const addToast = useNotificationStore(s => s.addToast);
 
   const [activeTab, setActiveTab] = useState<'all' | 'pending' | 'private'>('all');
@@ -29,32 +31,41 @@ export default function InstructorPrayers() {
       if (searchQuery) {
         const q = searchQuery.toLowerCase();
         return (
-          p.studentName.toLowerCase().includes(q) ||
-          p.content.toLowerCase().includes(q)
+          (p.studentName || '').toLowerCase().includes(q) ||
+          (p.content || '').toLowerCase().includes(q)
         );
       }
       return true;
     });
   }, [prayers, activeTab, searchQuery]);
 
-  const handleResponseSubmit = useCallback((id: string, e: React.FormEvent) => {
+  const handleResponseSubmit = useCallback(async (id: string, e: React.FormEvent) => {
     e.preventDefault();
     const text = responseTexts[id];
     if (!text?.trim()) return;
-
-    respondPrayer(id, text);
-    setResponseTexts((prev) => ({ ...prev, [id]: '' }));
-    addToast('Response sent successfully!', 'success');
-  }, [responseTexts, respondPrayer, addToast]);
+    try {
+      await apiClient.patch(`/prayer-requests/${id}`, { response: text.trim() });
+      setResponseTexts((prev) => ({ ...prev, [id]: '' }));
+      addToast('Response sent successfully!', 'success');
+      reload();
+    } catch (err: any) {
+      addToast(err?.message || tCommon('error'), 'error');
+    }
+  }, [responseTexts, addToast, reload, tCommon]);
 
   const handleTextChange = useCallback((id: string, text: string) => {
     setResponseTexts((prev) => ({ ...prev, [id]: text }));
   }, []);
 
-  const handleMarkPrayed = useCallback((id: string) => {
-    markPrayedFor(id);
-    addToast('Marked as prayed for!', 'success');
-  }, [markPrayedFor, addToast]);
+  const handleMarkPrayed = useCallback(async (id: string) => {
+    try {
+      await apiClient.post(`/prayer-requests/${id}/amen`);
+      addToast('Marked as prayed for!', 'success');
+      reload();
+    } catch (err: any) {
+      addToast(err?.message || tCommon('error'), 'error');
+    }
+  }, [addToast, reload, tCommon]);
 
   return (
     <div className="space-y-6 animate-[slide-up_0.4s_ease-out]">
