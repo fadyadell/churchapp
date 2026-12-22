@@ -1,4 +1,5 @@
 import { cookies } from 'next/headers';
+import { jwtVerify } from 'jose';
 
 /**
  * Validates the JWT cookie to establish a server-side session.
@@ -9,11 +10,11 @@ export async function auth() {
     
     // First try the real token (JWT)
     const token = cookieStore.get('ACCESS_TOKEN')?.value;
-    if (token) {
-      const parts = token.split('.');
-      if (parts.length === 3) {
-        const payloadStr = atob(parts[1]);
-        const parsed = JSON.parse(payloadStr);
+    if (token && process.env.JWT_SECRET) {
+      // Verify the signature: an unverified token could claim any role.
+      const { payload } = await jwtVerify(token, new TextEncoder().encode(process.env.JWT_SECRET));
+      const parsed: any = payload;
+      if (parsed.typ ? parsed.typ === 'access' : !!parsed.role) {
         return {
           user: {
             id: parsed.sub,
