@@ -29,7 +29,7 @@ export class ReadingPlansController {
     req: { user: { userId: string; role: string; familyId?: string } },
     @Param('id') id: string,
   ) {
-    return this.readingPlansService.getProgress(id, req.user.id);
+    return this.readingPlansService.getProgress(id, req.user.userId);
   }
 
   @Roles('admin', 'instructor', 'priest')
@@ -43,7 +43,7 @@ export class ReadingPlansController {
     return this.readingPlansService.updateProgress(
       id,
       updateProgressDto,
-      req.user.id,
+      req.user.userId,
     );
   }
 }

@@ -25,7 +25,7 @@ export class AnnouncementsController {
     req: { user: { userId: string; role: string; familyId?: string } },
     @Body() dto: CreateAnnouncementDto,
   ) {
-    return this.announcementsService.create(dto, req.user.id, req.user.role);
+    return this.announcementsService.create(dto, req.user.userId, req.user.role);
   }
 
   @Get()

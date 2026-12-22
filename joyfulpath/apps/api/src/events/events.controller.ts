@@ -29,7 +29,7 @@ export class EventsController {
   ) {
     return this.eventsService.create(
       createEventDto,
-      req.user.id,
+      req.user.userId,
       req.user.role,
     );
   }
@@ -72,6 +72,6 @@ export class EventsController {
     req: { user: { userId: string; role: string; familyId?: string } },
     @Param('id') id: string,
   ) {
-    return this.eventsService.rsvp(id, req.user.id);
+    return this.eventsService.rsvp(id, req.user.userId);
   }
 }

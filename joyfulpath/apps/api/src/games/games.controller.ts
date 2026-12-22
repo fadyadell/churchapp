@@ -23,7 +23,7 @@ export class GamesController {
     req: { user: { userId: string; role: string; familyId?: string } },
     @Body('gameType') gameType: string,
   ) {
-    return this.gamesService.startSession(req.user.id, gameType);
+    return this.gamesService.startSession(req.user.userId, gameType);
   }
 
   @Roles('admin', 'instructor', 'priest')
@@ -37,7 +37,7 @@ export class GamesController {
   ) {
     return this.gamesService.updateProgress(
       sessionId,
-      req.user.id,
+      req.user.userId,
       score,
       checkpoint,
     );
@@ -51,6 +51,6 @@ export class GamesController {
     @Param('sessionId') sessionId: string,
     @Body('finalScore') finalScore: number,
   ) {
-    return this.gamesService.endSession(sessionId, req.user.id, finalScore);
+    return this.gamesService.endSession(sessionId, req.user.userId, finalScore);
   }
 }

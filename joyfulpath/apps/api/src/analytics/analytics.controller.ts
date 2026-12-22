@@ -17,7 +17,7 @@ export class AnalyticsController {
   ) {
     return this.analyticsService.getClassOverview(
       classId,
-      req.user.id,
+      req.user.userId,
       req.user.role,
     );
   }
@@ -40,7 +40,7 @@ export class AnalyticsController {
   ) {
     return this.analyticsService.getStudentAnalytics(
       studentId,
-      req.user.userId || req.user.id,
+      req.user.userId,
       req.user.role,
     );
   }
