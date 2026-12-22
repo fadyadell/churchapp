@@ -12,6 +12,7 @@ import {
   Res,
   Req,
   Query,
+  BadRequestException,
 } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -61,8 +62,19 @@ export class UsersController {
       'attachment; filename=users_import_template.csv',
     );
     const header =
-      'firstName,lastName,displayName,username,email,password,role,churchId,branchId,parentName,parentPhone,address\n';
+      'firstName,lastName,displayName,username,email,password,role,phone,address,churchId,branchId\n';
     res.status(200).send(header);
+  }
+
+  @Roles('admin', 'priest')
+  @Post('import')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 2 * 1024 * 1024 } }))
+  importUsers(@UploadedFile() file: Express.Multer.File, @Req() req: any) {
+    if (!file) throw new BadRequestException('No file uploaded');
+    if (!/\.(csv|xlsx)$/i.test(file.originalname)) {
+      throw new BadRequestException('Upload a .csv or .xlsx file');
+    }
+    return this.usersService.importUsers(file.buffer, req.user);
   }
 
   @Roles('admin', 'priest')

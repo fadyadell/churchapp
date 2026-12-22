@@ -8,6 +8,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma, User } from '@joyfulpath/database';
 import * as bcrypt from 'bcryptjs';
+import * as xlsx from 'xlsx';
 import { getChildIdsForParent } from '../common/security/family-access';
 import { assertStrongEnough, generateTempPassword } from '../common/security/passwords';
 
@@ -140,6 +141,58 @@ export class UsersService {
     });
 
     return { data: sanitizedData, total, page: Number(page), limit: take };
+  }
+
+  /**
+   * Bulk-create accounts from a CSV or .xlsx file whose columns match GET /users/template.
+   * Rows without a password get a one-time password, returned once in `credentials`.
+   */
+  async importUsers(buffer: Buffer, currentUser: any) {
+    const workbook = xlsx.read(buffer, { type: 'buffer', raw: false, dense: true });
+    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+    if (!sheet) throw new BadRequestException('The file has no rows');
+    const rows: any[] = xlsx.utils.sheet_to_json(sheet, { defval: '', raw: false });
+    if (rows.length === 0) throw new BadRequestException('The file has no rows');
+    if (rows.length > 1000) throw new BadRequestException('Import at most 1000 rows at a time');
+
+    const credentials: { row: number; username: string; temporaryPassword: string }[] = [];
+    const errors: { row: number; username?: string; message: string }[] = [];
+    let imported = 0;
+    for (let i = 0; i < rows.length; i++) {
+      const raw = rows[i];
+      const row: any = {};
+      for (const [k, v] of Object.entries(raw)) row[String(k).trim()] = typeof v === 'string' ? v.trim() : v;
+      const rowNumber = i + 2; // header is row 1
+      try {
+        const role = (row.role || 'student').toLowerCase();
+        if (!ROLES.includes(role as any)) throw new Error(`Unknown role "${row.role}"`);
+        if (role === 'admin' && currentUser?.role !== 'admin') {
+          throw new Error('Only an admin can import admin accounts');
+        }
+        if (!row.username) throw new Error('username is required');
+        if (!row.firstName || !row.lastName) throw new Error('firstName and lastName are required');
+        const created = await this.create({
+          firstName: row.firstName,
+          lastName: row.lastName,
+          displayName: row.displayName || undefined,
+          username: row.username,
+          email: row.email || undefined,
+          password: row.password || undefined,
+          role,
+          churchId: row.churchId || undefined,
+          branchId: row.branchId || undefined,
+          address: row.address || undefined,
+          phone: row.phone || row.parentPhone || undefined,
+        });
+        imported++;
+        if (created.temporaryPassword) {
+          credentials.push({ row: rowNumber, username: row.username, temporaryPassword: created.temporaryPassword });
+        }
+      } catch (e: any) {
+        errors.push({ row: rowNumber, username: row.username, message: e?.response?.message || e?.message || String(e) });
+      }
+    }
+    return { imported, failed: errors.length, errors, credentials };
   }
 
   async completeProfile(id: string, data: any): Promise<User> {
