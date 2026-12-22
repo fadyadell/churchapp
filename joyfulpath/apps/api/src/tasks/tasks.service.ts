@@ -48,6 +48,8 @@ export class TasksService {
     return this.prisma.task.create({
       data: {
         ...createTaskDto,
+        // A bare date such as 2027-01-10 passes validation but Prisma needs a full date-time.
+        dueDate: toDate(createTaskDto.dueDate),
         createdBy: userId,
         status: createTaskDto.status || 'published',
       },
@@ -271,7 +273,12 @@ export class TasksService {
 
     return this.prisma.task.update({
       where: { id },
-      data: updateTaskDto,
+      data: {
+        ...updateTaskDto,
+        ...(updateTaskDto.dueDate !== undefined && {
+          dueDate: toDate(updateTaskDto.dueDate),
+        }),
+      },
     });
   }
 
@@ -438,4 +445,9 @@ export class TasksService {
 
     return updatedSubmission;
   }
+}
+
+function toDate(value?: string | null): Date | null | undefined {
+  if (value === undefined || value === null) return value;
+  return new Date(value);
 }
