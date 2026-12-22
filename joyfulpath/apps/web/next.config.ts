@@ -3,8 +3,12 @@ import createNextIntlPlugin from 'next-intl/plugin';
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
+// Where the Next.js server forwards /api/* requests. Read when the app is built, so set it
+// before `next build` (for example API_URL=https://api.example.org or http://api:3001 in Docker).
+const API_URL = (process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001').replace(/\/+$/, '');
+
 const nextConfig: NextConfig = {
-  allowedDevOrigins: ['192.168.1.27', 'localhost', '127.0.0.1'],
+  allowedDevOrigins: (process.env.DEV_ORIGINS || 'localhost,127.0.0.1').split(','),
   serverExternalPackages: ['@prisma/client', '@joyfulpath/database'],
   images: {
     remotePatterns: [
@@ -27,7 +31,7 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     return [
-      { source: '/api/:path*', destination: 'http://localhost:3001/api/:path*' },
+      { source: '/api/:path*', destination: `${API_URL}/api/:path*` },
     ];
   },
 };
