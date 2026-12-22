@@ -3,6 +3,7 @@
 // Optional env: SEED_ADMIN_EMAIL, SEED_ADMIN_FIRST_NAME, SEED_ADMIN_LAST_NAME, SEED_ADMIN_ROLE (admin|priest)
 const { PrismaClient } = require('@prisma/client');
 const bcrypt = require('bcryptjs');
+const { seedReferenceData } = require('./reference-data');
 
 async function main() {
   const username = process.env.SEED_ADMIN_USERNAME;
@@ -19,15 +20,7 @@ async function main() {
   const prisma = new PrismaClient();
   try {
     // Reference data the app needs in every environment (not demo data).
-    const levels = [
-      { levelNumber: 1, title: 'Beginner', titleAr: 'مبتدئ', minXp: 0, maxXp: 999 },
-      { levelNumber: 2, title: 'Explorer', titleAr: 'مستكشف', minXp: 1000, maxXp: 2999 },
-      { levelNumber: 3, title: 'Scholar', titleAr: 'عالم', minXp: 3000, maxXp: 5999 },
-      { levelNumber: 4, title: 'Master', titleAr: 'متقن', minXp: 6000, maxXp: 9999 },
-    ];
-    for (const lvl of levels) {
-      await prisma.level.upsert({ where: { levelNumber: lvl.levelNumber }, update: {}, create: lvl });
-    }
+    await seedReferenceData(prisma);
 
     const existing = await prisma.user.findUnique({ where: { username } });
     if (existing) {

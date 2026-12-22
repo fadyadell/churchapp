@@ -7,7 +7,98 @@ export class GamificationService {
 
   constructor(private prisma: PrismaService) {}
 
+  /**
+   * Award any badges whose criteria the user now meets. criteriaType is one of:
+   * xp, streak, lessons_completed, quizzes_passed, attendance, tasks_approved, games_played.
+   */
+  async evaluateBadges(userId: string) {
+    const badges = await this.prisma.badge.findMany({
+      where: { isActive: true, studentBadges: { none: { userId } } },
+    });
+    if (badges.length === 0) return [];
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { totalXp: true, currentStreak: true, longestStreak: true },
+    });
+    if (!user) return [];
+    const cache = new Map<string, number>();
+    const value = async (type: string): Promise<number> => {
+      if (cache.has(type)) return cache.get(type)!;
+      let v = 0;
+      switch (type) {
+        case 'xp':
+          v = user.totalXp;
+          break;
+        case 'streak':
+          v = Math.max(user.currentStreak, user.longestStreak);
+          break;
+        case 'lessons_completed':
+          v = await this.prisma.lessonProgress.count({
+            where: { userId, status: 'completed' },
+          });
+          break;
+        case 'quizzes_passed':
+          v = await this.prisma.quizAttempt.count({
+            where: { studentId: userId, passed: true },
+          });
+          break;
+        case 'attendance':
+          v = await this.prisma.attendance.count({
+            where: { userId, status: { in: ['present', 'late'] } },
+          });
+          break;
+        case 'tasks_approved':
+          v = await this.prisma.taskSubmission.count({
+            where: {
+              studentId: userId,
+              status: { in: ['accepted', 'approved'] },
+            },
+          });
+          break;
+        case 'games_played':
+          v = await this.prisma.gameSession.count({
+            where: { hostUserId: userId, status: 'completed' },
+          });
+          break;
+        default:
+          v = -1;
+      }
+      cache.set(type, v);
+      return v;
+    };
+    const awarded: string[] = [];
+    for (const b of badges) {
+      if (b.criteriaValue == null) continue; // manual badges are given by staff
+      const v = await value(b.criteriaType);
+      if (v >= 0 && v >= b.criteriaValue) {
+        try {
+          await this.prisma.studentBadge.create({
+            data: { userId, badgeId: b.id },
+          });
+          awarded.push(b.id);
+          await this.prisma.notification.create({
+            data: {
+              userId,
+              channel: 'in-app',
+              type: 'gamification',
+              payload: JSON.stringify({
+                title: 'New badge!',
+                message: `You earned the "${b.name}" badge.`,
+              }),
+            },
+          });
+        } catch {
+          // already awarded by a parallel request
+        }
+      }
+    }
+    return awarded;
+  }
+
   async processXpGain(userId: string) {
+    await this.evaluateBadges(userId).catch((e) =>
+      this.logger.warn(`Badge check failed for ${userId}: ${e?.message || e}`),
+    );
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       include: { currentLevel: true },

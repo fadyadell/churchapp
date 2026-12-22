@@ -5,9 +5,11 @@ const bcrypt = require('bcryptjs');
 process.env.DATABASE_URL = process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/joyfulpath?schema=public';
 
 const prisma = new PrismaClient();
+const { seedReferenceData } = require('./reference-data');
 
 async function main() {
   console.log('🌱 Seeding database with demo accounts...');
+  await seedReferenceData(prisma);
 
   // Demo account credentials — matches frontend Quick Login UI
   const sharedPasswordHash = bcrypt.hashSync('demo123', 10);
