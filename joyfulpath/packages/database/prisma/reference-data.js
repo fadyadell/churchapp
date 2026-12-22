@@ -38,7 +38,8 @@ async function seedReferenceData(prisma) {
     }
   }
   if ((await prisma.badge.count()) === 0) {
-    for (const b of BADGES) await prisma.badge.create({ data: b });
+    // iconUrl is required by the schema; the web app picks an icon by category.
+    for (const b of BADGES) await prisma.badge.create({ data: { iconUrl: '', ...b } });
   }
 }
 
