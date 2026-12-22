@@ -1,5 +1,6 @@
 import {
   IsString,
+  IsBoolean,
   IsNotEmpty,
   IsOptional,
   IsInt,
@@ -14,7 +15,7 @@ export class AnswerDto {
   @IsNotEmpty()
   answerText: string;
 
-  @IsString()
+  @IsBoolean()
   @IsOptional()
   isCorrect?: boolean;
 }
