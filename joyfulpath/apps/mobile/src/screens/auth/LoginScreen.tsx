@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useAuthStore, Role } from '../../store/auth.store';
-import api from '../../services/api';
+import api, { errorMessage } from '../../services/api';
 
 const ROLES: { label: string; value: Role }[] = [
   { label: 'Student', value: 'student' },
   { label: 'Parent', value: 'parent' },
   { label: 'Instructor', value: 'instructor' },
+  { label: 'Priest', value: 'priest' },
   { label: 'Admin', value: 'admin' },
 ];
 
@@ -26,17 +27,32 @@ export default function LoginScreen() {
     setLoading(true);
     try {
       const response = await api.post('/auth/login', {
-        username,
+        username: username.trim(),
         password,
         role,
       });
 
       const { access_token, user } = response.data;
-      await login(user, access_token);
+      await login({ ...user, username: username.trim() }, access_token);
     } catch (error: any) {
-      Alert.alert('Login Failed', error.response?.data?.message || 'Check your credentials and try again.');
+      Alert.alert('Sign-in failed', errorMessage(error, 'Check your username, password and role, then try again.'));
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleForgot = async () => {
+    const identifier = username.trim();
+    if (!identifier) {
+      Alert.alert('Forgot password', 'Type your username or email above, then tap "Forgot password?" again.');
+      return;
+    }
+    try {
+      const isEmail = identifier.includes('@');
+      await api.post('/auth/forgot-password', isEmail ? { email: identifier } : { username: identifier });
+      Alert.alert('Check your email', 'If this account has an email address, a link to reset the password is on its way.');
+    } catch (error: any) {
+      Alert.alert('Forgot password', errorMessage(error));
     }
   };
 
@@ -118,6 +134,10 @@ export default function LoginScreen() {
           ) : (
             <Text style={{ color: '#ffffff', fontWeight: 'bold', fontSize: 16 }}>Sign In</Text>
           )}
+        </TouchableOpacity>
+
+        <TouchableOpacity onPress={handleForgot} style={{ marginTop: 16, alignItems: 'center' }}>
+          <Text style={{ color: '#4f46e5' }}>Forgot password?</Text>
         </TouchableOpacity>
       </ScrollView>
     </KeyboardAvoidingView>
