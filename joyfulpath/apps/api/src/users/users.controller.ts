@@ -14,7 +14,6 @@ import {
   Query,
 } from '@nestjs/common';
 import { UsersService } from './users.service';
-import { Prisma } from '@joyfulpath/database';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { OwnershipGuard } from '../auth/guards/ownership.guard';
@@ -29,7 +28,7 @@ export class UsersController {
 
   @Roles('admin', 'priest')
   @Post()
-  create(@Body() createUserDto: Prisma.UserCreateInput) {
+  create(@Body() createUserDto: any) {
     return this.usersService.create(createUserDto);
   }
 
@@ -92,7 +91,7 @@ export class UsersController {
   @Patch(':id')
   update(
     @Param('id') id: string,
-    @Body() updateUserDto: Prisma.UserUpdateInput,
+    @Body() updateUserDto: any,
     @Req() req: any,
   ) {
     return this.usersService.update(id, updateUserDto, req.user);

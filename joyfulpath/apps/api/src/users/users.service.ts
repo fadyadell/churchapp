@@ -1,17 +1,85 @@
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma, User } from '@joyfulpath/database';
 import * as bcrypt from 'bcryptjs';
+import { getChildIdsForParent } from '../common/security/family-access';
+import { assertStrongEnough, generateTempPassword } from '../common/security/passwords';
+
+export const ROLES = ['admin', 'priest', 'instructor', 'parent', 'student'] as const;
+
+/** Fields anyone may change on their own profile (and parents on their children's). */
+const PROFILE_FIELDS = [
+  'firstName', 'lastName', 'displayName', 'email', 'phone', 'address', 'school',
+  'schoolYear', 'gender', 'dateOfBirth', 'locale', 'avatarUrl',
+] as const;
+/** Extra fields only admins and priests may change. */
+const ADMIN_FIELDS = [
+  'username', 'role', 'isActive', 'accountStatus', 'churchId', 'branchId',
+  'familyId', 'forcePasswordChange',
+] as const;
+
+function pick(data: any, fields: readonly string[]) {
+  const out: any = {};
+  for (const f of fields) if (data && data[f] !== undefined) out[f] = data[f];
+  if (out.dateOfBirth) out.dateOfBirth = new Date(out.dateOfBirth);
+  if (out.email === '') out.email = null;
+  return out;
+}
+
+function strip<T>(user: T): T {
+  if (user) {
+    delete (user as any).passwordHash;
+    delete (user as any).pinHash;
+  }
+  return user;
+}
+
+/** Class ids an instructor teaches: classes they created or are a member of as instructor. */
+export async function instructorClassIds(prisma: PrismaService, userId: string) {
+  const classes = await prisma.class.findMany({
+    where: {
+      OR: [
+        { createdBy: userId },
+        { members: { some: { userId, role: 'instructor' } } },
+      ],
+    },
+    select: { id: true },
+  });
+  return classes.map((c) => c.id);
+}
 
 @Injectable()
 export class UsersService {
   constructor(private prisma: PrismaService) {}
 
-  async create(data: Prisma.UserCreateInput): Promise<User> {
-    const user = await this.prisma.user.create({ data });
-    delete (user as any).passwordHash;
-    delete (user as any).pinHash;
-    return user;
+  /** Staff-created account. Returns the one-time password when none was given, so it can be handed out. */
+  async create(body: any): Promise<any> {
+    const data: any = pick(body, [...PROFILE_FIELDS, ...ADMIN_FIELDS]);
+    if (!data.username || !data.firstName || !data.lastName) {
+      throw new BadRequestException('username, firstName and lastName are required');
+    }
+    data.role = data.role || 'student';
+    if (!ROLES.includes(data.role)) throw new BadRequestException('Unknown role');
+    const generated = body.password ? undefined : generateTempPassword();
+    const password = body.password || generated;
+    assertStrongEnough(password);
+    data.passwordHash = await bcrypt.hash(password, 10);
+    data.displayName = data.displayName || `${data.firstName} ${data.lastName}`;
+    data.accountStatus = data.accountStatus || 'active';
+    data.forcePasswordChange = data.forcePasswordChange ?? true;
+    try {
+      const user = strip(await this.prisma.user.create({ data }));
+      return generated ? { ...user, temporaryPassword: generated } : user;
+    } catch (e: any) {
+      if (e?.code === 'P2002') throw new ConflictException('Username or email already exists');
+      throw e;
+    }
   }
 
   async findAll(currentUser: any, query: any) {
@@ -45,27 +113,21 @@ export class UsersService {
     if (currentUser.role === 'student') {
       where.id = currentUser.userId;
     } else if (currentUser.role === 'parent') {
-      const parentUser = await this.prisma.user.findUnique({
-        where: { id: currentUser.userId },
-      });
-      if (parentUser?.familyId) {
-        where.familyId = parentUser.familyId;
-      } else {
-        where.id = currentUser.userId; // fallback if no family
-      }
+      const childIds = await getChildIdsForParent(this.prisma, currentUser.userId);
+      where.id = { in: [currentUser.userId, ...childIds] };
     } else if (currentUser.role === 'instructor') {
-      const classes = await this.prisma.class.findMany({
-        where: { createdBy: currentUser.userId },
-      });
-      const classIds = classes.map((c) => c.id);
+      const classIds = await instructorClassIds(this.prisma, currentUser.userId);
       where.classMembers = {
         some: { classId: { in: classIds } },
       };
     }
 
-    const skip = (Number(page) - 1) * Number(limit);
-    const take = Number(limit);
-    const orderBy = { [sortBy]: sortDesc === 'true' ? 'desc' : 'asc' };
+    if (query.role && ROLES.includes(query.role)) where.role = query.role;
+    if (query.accountStatus) where.accountStatus = String(query.accountStatus);
+    const take = Math.min(Math.max(Number(limit) || 10, 1), 500);
+    const skip = (Math.max(Number(page) || 1, 1) - 1) * take;
+    const sortable = ['createdAt', 'firstName', 'lastName', 'displayName', 'username', 'totalXp', 'totalPoints', 'role'];
+    const orderBy = { [sortable.includes(sortBy) ? sortBy : 'createdAt']: sortDesc === 'true' ? 'desc' : 'asc' };
 
     const [data, total] = await Promise.all([
       this.prisma.user.findMany({ where, skip, take, orderBy }),
@@ -81,25 +143,7 @@ export class UsersService {
   }
 
   async completeProfile(id: string, data: any): Promise<User> {
-    const {
-      fatherName,
-      fatherPhone,
-      motherName,
-      motherPhone,
-      dateOfBirth,
-      ...validData
-    } = data;
-
-    // Cast dateOfBirth to Date if present
-    const processedData: any = {
-      ...validData,
-      isProfileComplete: true,
-    };
-
-    if (dateOfBirth) {
-      processedData.dateOfBirth = new Date(dateOfBirth);
-    }
-
+    const processedData: any = { ...pick(data, PROFILE_FIELDS), isProfileComplete: true };
     const user = await this.prisma.user.update({
       where: { id },
       data: processedData,
@@ -143,7 +187,7 @@ export class UsersService {
 
   async findMe(id: string) {
     const user = await this.prisma.user.findUnique({ where: { id } });
-    if (!user) throw new Error('Not found');
+    if (!user) throw new NotFoundException('User not found');
 
     delete (user as any).passwordHash;
     delete (user as any).pinHash;
@@ -160,31 +204,26 @@ export class UsersService {
 
     const user =
       userObj || (await this.prisma.user.findUnique({ where: { id } }));
-    if (!user) throw new Error('Not found');
+    if (!user) throw new NotFoundException('User not found');
 
     if (currentUser.role === 'parent') {
-      const parent = await this.prisma.user.findUnique({
-        where: { id: currentUser.userId },
-      });
-      if (parent?.familyId === user.familyId) return;
-      throw new Error("Forbidden: Cannot access another family's data");
+      const childIds = await getChildIdsForParent(this.prisma, currentUser.userId);
+      if (childIds.includes(id)) return;
+      throw new ForbiddenException("Cannot access another family's data");
     }
 
     if (currentUser.role === 'instructor') {
-      const classes = await this.prisma.class.findMany({
-        where: { createdBy: currentUser.userId },
-      });
-      const classIds = classes.map((c) => c.id);
+      const classIds = await instructorClassIds(this.prisma, currentUser.userId);
       const isMember = await this.prisma.classMember.findFirst({
         where: { userId: id, classId: { in: classIds } },
       });
       if (isMember) return;
-      throw new Error(
-        'Forbidden: Cannot access a student outside your assigned classes',
+      throw new ForbiddenException(
+        'Cannot access a student outside your assigned classes',
       );
     }
 
-    throw new Error('Forbidden');
+    throw new ForbiddenException();
   }
 
   async findByUsernameOrEmail(identifier: string): Promise<User | null> {
@@ -195,44 +234,49 @@ export class UsersService {
     });
   }
 
-  async update(
-    id: string,
-    data: Prisma.UserUpdateInput,
-    currentUser?: any,
-  ): Promise<User> {
-    if (currentUser) {
-      if (currentUser.role === 'instructor') {
-        throw new Error('Forbidden: Instructors cannot modify users');
+  async update(id: string, body: any, currentUser?: any): Promise<User> {
+    let data: any;
+    if (!currentUser || ['admin', 'priest'].includes(currentUser.role)) {
+      data = pick(body, [...PROFILE_FIELDS, ...ADMIN_FIELDS]);
+      if (data.role && !ROLES.includes(data.role)) throw new BadRequestException('Unknown role');
+      if (body?.password) {
+        assertStrongEnough(body.password);
+        data.passwordHash = await bcrypt.hash(body.password, 10);
+        data.forcePasswordChange = true;
       }
-      if (currentUser.role === 'parent') {
-        const parent = await this.prisma.user.findUnique({
-          where: { id: currentUser.userId },
-        });
-        const target = await this.prisma.user.findUnique({ where: { id } });
-        if (parent?.familyId !== target?.familyId) {
-          throw new Error("Forbidden: Cannot modify another family's data");
+    } else if (currentUser.role === 'instructor') {
+      if (currentUser.userId !== id) {
+        throw new ForbiddenException('Instructors cannot modify other users');
+      }
+      data = pick(body, PROFILE_FIELDS);
+    } else if (currentUser.role === 'parent') {
+      if (currentUser.userId !== id) {
+        const childIds = await getChildIdsForParent(this.prisma, currentUser.userId);
+        if (!childIds.includes(id)) {
+          throw new ForbiddenException("Cannot modify another family's data");
         }
       }
-      if (currentUser.role === 'student' && currentUser.userId !== id) {
-        throw new Error(
-          'Forbidden: Students can only modify their own profile',
-        );
+      data = pick(body, PROFILE_FIELDS);
+    } else {
+      if (currentUser.userId !== id) {
+        throw new ForbiddenException('You can only modify your own profile');
       }
-      // Security: Students cannot modify restricted fields
-      if (currentUser.role === 'student') {
-        delete data.role;
-        delete data.isActive;
-        delete data.totalXp;
-        delete data.totalPoints;
-      }
+      data = pick(body, PROFILE_FIELDS);
     }
-    const user = await this.prisma.user.update({ where: { id }, data });
-    delete (user as any).passwordHash;
-    delete (user as any).pinHash;
-    return user;
+    if (Object.keys(data).length === 0) {
+      throw new BadRequestException('Nothing to update');
+    }
+    try {
+      return strip(await this.prisma.user.update({ where: { id }, data }));
+    } catch (e: any) {
+      if (e?.code === 'P2025') throw new NotFoundException('User not found');
+      if (e?.code === 'P2002') throw new ConflictException('Username or email already exists');
+      throw e;
+    }
   }
 
   async resetPassword(id: string, newPass: string): Promise<User> {
+    assertStrongEnough(newPass);
     const passwordHash = await bcrypt.hash(newPass, 10);
     const user = await this.prisma.user.update({
       where: { id },
@@ -256,7 +300,7 @@ export class UsersService {
 
   async remove(id: string, currentUser?: any): Promise<User> {
     if (currentUser && !['admin', 'priest'].includes(currentUser.role)) {
-      throw new Error('Forbidden: Only admin/priest can remove users');
+      throw new ForbiddenException('Only admin/priest can remove users');
     }
     // Soft delete
     const user = await this.prisma.user.update({
