@@ -104,6 +104,7 @@ model User {
   memoryVerses            MemoryVerse[]
   verseRevisions          VerseRevision[]
   eventRsvps              EventRsvp[]
+  prayerAmens             PrayerAmen[]
   familyAsFather          Family?               @relation("FamilyFather")
   familyAsMother          Family?               @relation("FamilyMother")
   family                  Family?               @relation("FamilyChildren", fields: [familyId], references: [id])
@@ -573,6 +574,7 @@ model PrayerRequest {
   class           Class?           @relation(fields: [classId], references: [id], onDelete: Cascade)
   addressedByUser User?            @relation("PrayerAddressedBy", fields: [addressedBy], references: [id])
   responses       PrayerResponse[]
+  amens           PrayerAmen[]
 
   @@index([studentId])
   @@index([classId])
@@ -1102,4 +1104,18 @@ model EventRsvp {
   @@unique([eventId, userId])
   @@index([userId])
   @@map("event_rsvps")
+}
+
+/// Someone said "I prayed for this" on a prayer request. One per person per request.
+model PrayerAmen {
+  id              String   @id @default(uuid())
+  prayerRequestId String   @map("prayer_request_id")
+  userId          String   @map("user_id")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  prayerRequest PrayerRequest @relation(fields: [prayerRequestId], references: [id], onDelete: Cascade)
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([prayerRequestId, userId])
+  @@map("prayer_amens")
 }

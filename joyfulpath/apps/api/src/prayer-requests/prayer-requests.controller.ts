@@ -48,6 +48,14 @@ export class PrayerRequestsController {
     );
   }
 
+  @Post(':id/amen')
+  amen(
+    @Request() req: { user: { userId: string; role: string } },
+    @Param('id') id: string,
+  ) {
+    return this.prayerRequestsService.amen(id, req.user.userId, req.user.role);
+  }
+
   @Get()
   findAll(
     @Request()

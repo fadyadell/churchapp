@@ -1,8 +1,14 @@
-import { IsString, IsNotEmpty, IsBoolean, IsOptional } from 'class-validator';
+import {
+  IsString,
+  IsNotEmpty,
+  IsBoolean,
+  IsOptional,
+  IsIn,
+  MaxLength,
+} from 'class-validator';
 
 export class CreatePrayerRequestDto {
-  @IsString()
-  @IsNotEmpty()
+  @IsIn(['prayer', 'thanksgiving'])
   type: string;
 
   @IsString()
@@ -11,6 +17,7 @@ export class CreatePrayerRequestDto {
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(2000)
   body: string;
 
   @IsBoolean()
