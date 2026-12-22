@@ -8,7 +8,11 @@ import {
   Delete,
   Request,
   UseGuards,
+  UseInterceptors,
+  UploadedFile,
 } from '@nestjs/common';
+import { FilesService } from '../files/files.service';
+import { uploadInterceptor } from '../files/files.controller';
 import { LessonsService } from './lessons.service';
 import { CreateLessonDto } from './dto/create-lesson.dto';
 import { UpdateLessonDto } from './dto/update-lesson.dto';
@@ -20,7 +24,10 @@ import { Roles } from '../auth/roles.decorator';
 @Controller('lessons')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class LessonsController {
-  constructor(private readonly lessonsService: LessonsService) {}
+  constructor(
+    private readonly lessonsService: LessonsService,
+    private readonly files: FilesService,
+  ) {}
 
   @Roles('admin', 'instructor', 'priest')
   @Post()
@@ -105,6 +112,31 @@ export class LessonsController {
     return this.lessonsService.addAttachment(
       id,
       addAttachmentDto,
+      req.user.userId,
+      req.user.role,
+    );
+  }
+
+  /** Upload a file and attach it to the lesson in one step. */
+  @Roles('admin', 'instructor', 'priest')
+  @Post(':id/upload')
+  @UseInterceptors(uploadInterceptor())
+  async upload(
+    @Request() req: { user: { userId: string; role: string } },
+    @Param('id') id: string,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    // Check access before storing anything.
+    await this.lessonsService.findOne(id, req.user.userId, req.user.role);
+    const saved = await this.files.save(file);
+    return this.lessonsService.addAttachment(
+      id,
+      {
+        fileName: saved.filename,
+        fileUrl: saved.url,
+        fileType: saved.mimeType,
+        fileSize: saved.size,
+      },
       req.user.userId,
       req.user.role,
     );

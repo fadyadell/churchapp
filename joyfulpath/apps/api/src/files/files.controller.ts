@@ -1,58 +1,50 @@
 import {
-  Controller,
-  Post,
-  UseInterceptors,
-  UploadedFile,
   BadRequestException,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Res,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import * as crypto from 'crypto';
 import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from '../auth/roles.decorator';
+import {
+  ALLOWED_UPLOADS,
+  FilesService,
+  MAX_UPLOAD_BYTES,
+} from './files.service';
+
+export const uploadInterceptor = () =>
+  FileInterceptor('file', {
+    limits: { fileSize: MAX_UPLOAD_BYTES },
+    fileFilter: (_req, file, cb) =>
+      ALLOWED_UPLOADS[file.mimetype]
+        ? cb(null, true)
+        : cb(new BadRequestException('This file type is not allowed'), false),
+  });
 
 @Controller('files')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class FilesController {
-  @Roles('admin', 'instructor', 'priest', 'student', 'parent')
+  constructor(private readonly files: FilesService) {}
+
   @Post('upload')
-  @UseInterceptors(
-    FileInterceptor('file', {
-      limits: {
-        fileSize: 5 * 1024 * 1024, // 5 MB max
-      },
-      fileFilter: (req, file, cb) => {
-        // Validate secure file types
-        const allowedMimeTypes = [
-          'image/jpeg',
-          'image/png',
-          'image/webp',
-          'application/pdf',
-        ];
-        if (allowedMimeTypes.includes(file.mimetype)) {
-          cb(null, true);
-        } else {
-          cb(new BadRequestException('Invalid file type'), false);
-        }
-      },
-    }),
-  )
+  @UseInterceptors(uploadInterceptor())
   uploadFile(@UploadedFile() file: Express.Multer.File) {
-    if (!file) {
-      throw new BadRequestException('No file uploaded');
-    }
+    return this.files.save(file);
+  }
 
-    // In a real application we would stream this to S3.
-    // Here we generate a mock URL indicating success since we don't have S3 configured.
-    // If local disk was required, we would use Multer's diskStorage.
-    const fileId = crypto.randomUUID();
-    const ext = file.originalname.split('.').pop();
-
-    return {
-      url: `https://storage.joyfulpath.local/uploads/${fileId}.${ext}`,
-      filename: file.originalname,
-      size: file.size,
-    };
+  @Get(':id')
+  async download(@Param('id') id: string, @Res() res: Response) {
+    const { stream, mimeType } = await this.files.open(id);
+    res.setHeader('Content-Type', mimeType);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'private, max-age=3600');
+    stream.pipe(res);
   }
 }

@@ -43,3 +43,6 @@ cookies.txt
 *.db-journal
 *.sqlite
 dump.rdb
+
+# uploaded files
+apps/api/uploads/
