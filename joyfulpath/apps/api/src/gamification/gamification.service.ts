@@ -20,6 +20,9 @@ export class GamificationService {
       orderBy: { minXp: 'asc' },
     });
 
+    // A fresh database may have no levels yet; that must not break attendance or quizzes.
+    if (levels.length === 0) return;
+
     // Find correct level
     let newLevel = levels[0];
     for (const lvl of levels) {
