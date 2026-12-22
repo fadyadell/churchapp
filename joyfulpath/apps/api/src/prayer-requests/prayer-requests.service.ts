@@ -66,6 +66,24 @@ export class PrayerRequestsService {
       return this.prisma.prayerRequest.findMany({
         where: { OR: [{ studentId: userId }, { isPrivate: false }] },
         orderBy: { createdAt: 'desc' },
+        include: {
+          responses: {
+            orderBy: { createdAt: 'asc' },
+            select: {
+              id: true,
+              message: true,
+              createdAt: true,
+              responder: {
+                select: {
+                  id: true,
+                  firstName: true,
+                  lastName: true,
+                  displayName: true,
+                },
+              },
+            },
+          },
+        },
       });
     } else {
       // Instructors/Priests/Admins see all
@@ -73,6 +91,22 @@ export class PrayerRequestsService {
         orderBy: { createdAt: 'desc' },
         include: {
           student: { select: { id: true, firstName: true, lastName: true } },
+          responses: {
+            orderBy: { createdAt: 'asc' },
+            select: {
+              id: true,
+              message: true,
+              createdAt: true,
+              responder: {
+                select: {
+                  id: true,
+                  firstName: true,
+                  lastName: true,
+                  displayName: true,
+                },
+              },
+            },
+          },
         },
       });
     }
