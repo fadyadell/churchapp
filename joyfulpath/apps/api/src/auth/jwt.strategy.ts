@@ -1,6 +1,6 @@
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PassportStrategy } from '@nestjs/passport';
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
 
@@ -27,6 +27,11 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(payload: any) {
+    // Only access tokens may authenticate requests (not password-reset or other purpose tokens).
+    // Tokens issued before `typ` existed carry no typ but always carry a role.
+    if (payload?.typ ? payload.typ !== 'access' : !payload?.role || payload?.purpose) {
+      throw new UnauthorizedException();
+    }
     return {
       userId: payload.sub,
       username: payload.username,

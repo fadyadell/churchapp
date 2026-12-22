@@ -13,6 +13,8 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
 
 import { AuthService } from './auth.service';
 import { SignInDto } from './dto/sign-in.dto';
+import { RegisterDto } from './dto/register.dto';
+import { Throttle } from '@nestjs/throttler';
 import { MailService } from '../mail/mail.service';
 
 @Controller('auth')
@@ -22,6 +24,7 @@ export class AuthController {
     private mailService: MailService,
   ) {}
 
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
   @HttpCode(HttpStatus.OK)
   @Post('login')
   async signIn(
@@ -53,15 +56,28 @@ export class AuthController {
     return result;
   }
 
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Post('register')
+  register(@Body() dto: RegisterDto) {
+    return this.authService.register(dto);
+  }
+
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @HttpCode(HttpStatus.OK)
   @Post('forgot-password')
-  async forgotPassword(@Body('email') email: string) {
-    const result = await this.authService.forgotPassword(email);
-    if (result.token) {
-      await this.mailService.sendPasswordResetEmail(email, result.token);
+  async forgotPassword(
+    @Body('email') email: string,
+    @Body('username') username: string,
+  ) {
+    const result = await this.authService.forgotPassword(email || username);
+    if (result.token && result.email) {
+      await this.mailService.sendPasswordResetEmail(result.email, result.token, result.name);
     }
     return { message: result.message };
   }
 
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @HttpCode(HttpStatus.OK)
   @Post('reset-password')
   async resetPassword(
     @Body('token') token: string,
