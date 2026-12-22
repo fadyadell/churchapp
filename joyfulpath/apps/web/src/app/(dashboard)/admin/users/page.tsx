@@ -2,7 +2,6 @@
 
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
-import Papa from 'papaparse';
 import { Card, CardContent, CardTitle, Button, Modal, Input, BadgeTag, SearchBar } from '@/components/ui';
 import { useNotificationStore } from '@/stores/notifications.store';
 
@@ -10,9 +9,28 @@ interface UserAccount {
   id: string;
   name: string;
   usernameOrEmail: string;
-  role: 'student' | 'admin' | 'parent' | 'instructor';
+  role: 'student' | 'admin' | 'parent' | 'instructor' | 'priest';
   isActive?: boolean;
 }
+
+/** API user -> this page's row. */
+function toRow(u: any): UserAccount {
+  return {
+    id: u.id,
+    name: u.displayName || `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim() || u.username,
+    usernameOrEmail: u.username,
+    role: u.role,
+    isActive: u.isActive,
+  };
+}
+
+/** "Mina Samir" -> first and last name for the API. */
+function splitName(name: string) {
+  const parts = name.trim().split(/\s+/);
+  return { firstName: parts[0] || name.trim(), lastName: parts.slice(1).join(' ') || '-' };
+}
+
+const TEMPLATE_HEADER = 'firstName,lastName,displayName,username,email,password,role,phone,address,churchId,branchId';
 
 export default function AdminUsers() {
   const tNav = useTranslations('nav');
@@ -33,22 +51,23 @@ export default function AdminUsers() {
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [resettingUserId, setResettingUserId] = useState<string | null>(null);
   
-  const [importSummary, setImportSummary] = useState<{ success: number; failed: number; errors: string[] } | null>(null);
+  const [importSummary, setImportSummary] = useState<{ success: number; failed: number; errors: string[]; credentials: { username: string; temporaryPassword: string }[] } | null>(null);
+  const [createdLogin, setCreatedLogin] = useState<{ username: string; password: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Form states
   const [name, setName] = useState('');
   const [usernameOrEmail, setUsernameOrEmail] = useState('');
   const [passwordOrPin, setPasswordOrPin] = useState('');
-  const [role, setRole] = useState<'student' | 'admin' | 'parent' | 'instructor'>('student');
+  const [role, setRole] = useState<UserAccount['role']>('student');
 
   const fetchUsers = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/users');
+      const res = await fetch('/api/users?limit=500');
       if (res.ok) {
         const data = await res.json();
-        setUsers(Array.isArray(data) ? data : (data?.data || []));
+        setUsers((Array.isArray(data) ? data : (data?.data || [])).map(toRow));
       }
     } catch (e) {
       console.error(e);
@@ -83,7 +102,7 @@ export default function AdminUsers() {
 
   const handleAddUser = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !usernameOrEmail || !passwordOrPin) {
+    if (!name || !usernameOrEmail) {
       addToast(tCommon('error'), 'error');
       return;
     }
@@ -92,13 +111,21 @@ export default function AdminUsers() {
       const res = await fetch('/api/users', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, usernameOrEmail, passwordOrPin, role }),
+        body: JSON.stringify({
+          ...splitName(name),
+          displayName: name.trim(),
+          username: usernameOrEmail.includes('@') ? usernameOrEmail.split('@')[0] : usernameOrEmail.trim(),
+          email: usernameOrEmail.includes('@') ? usernameOrEmail.trim() : undefined,
+          // Leave empty and the server makes a one-time password, shown once below.
+          password: passwordOrPin || undefined,
+          role,
+        }),
       });
 
-      if (!res.ok) throw new Error('Failed to create');
-      
       const newUser = await res.json();
-      setUsers((prev) => [newUser, ...prev]);
+      if (!res.ok) throw new Error(newUser?.message || 'Failed to create');
+      setUsers((prev) => [toRow(newUser), ...prev]);
+      setCreatedLogin({ username: newUser.username, password: newUser.temporaryPassword || passwordOrPin });
       setIsOpenAdd(false);
       addToast(tUsers('addSuccess') || 'User created successfully', 'success');
 
@@ -106,8 +133,8 @@ export default function AdminUsers() {
       setUsernameOrEmail('');
       setPasswordOrPin('');
       setRole('student');
-    } catch (error) {
-      addToast('Failed to create user', 'error');
+    } catch (error: any) {
+      addToast(error?.message || 'Failed to create user', 'error');
     }
   }, [name, usernameOrEmail, passwordOrPin, role, addToast, tUsers]);
 
@@ -123,9 +150,9 @@ export default function AdminUsers() {
     e.preventDefault();
     try {
       const res = await fetch(`/api/users/${editingUserId}`, {
-        method: 'PUT',
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, usernameOrEmail, role }),
+        body: JSON.stringify({ ...splitName(name), displayName: name.trim(), username: usernameOrEmail.trim(), role }),
       });
       if (!res.ok) throw new Error();
       
@@ -139,8 +166,8 @@ export default function AdminUsers() {
 
   const toggleUserActive = useCallback(async (id: string, currentStatus: boolean) => {
     try {
-      const res = await fetch(`/api/users/${id}`, {
-        method: 'PUT',
+      const res = await fetch(`/api/users/${id}/toggle-status`, {
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ isActive: !currentStatus }),
       });
@@ -163,17 +190,17 @@ export default function AdminUsers() {
     e.preventDefault();
     if (!passwordOrPin) return;
     try {
-      const res = await fetch(`/api/users/${resettingUserId}`, {
-        method: 'PUT',
+      const res = await fetch(`/api/users/${resettingUserId}/reset-password`, {
+        method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ passwordOrPin }),
+        body: JSON.stringify({ password: passwordOrPin }),
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.message);
       
       addToast('Password reset successfully', 'success');
       setIsOpenResetPwd(false);
-    } catch (e) {
-      addToast('Failed to reset password', 'error');
+    } catch (e: any) {
+      addToast(e?.message || 'Failed to reset password', 'error');
     }
   }, [passwordOrPin, resettingUserId, addToast]);
 
@@ -191,7 +218,8 @@ export default function AdminUsers() {
   }, [addToast, tCommon]);
 
   const downloadTemplate = () => {
-    const csvContent = 'name,usernameOrEmail,role,password\nJohn Doe,john@nwaslsama.org,student,password123';
+    // Leave the password column empty: each new account gets its own one-time password.
+    const csvContent = `${TEMPLATE_HEADER}\nMina,Samir,,mina.samir,,,student,,,,`;
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -210,22 +238,16 @@ export default function AdminUsers() {
     formData.append('file', file);
 
     try {
-      const token = document.cookie.match(new RegExp('(^| )ACCESS_TOKEN=([^;]+)'))?.[2];
-      const res = await fetch('/api/users/import', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`
-        },
-        body: formData,
-      });
-
-      if (!res.ok) throw new Error('Upload failed');
+      // The login cookie travels with the request; it can't be read from the page.
+      const res = await fetch('/api/users/import', { method: 'POST', body: formData });
       const data = await res.json();
-      
-      setImportSummary({ 
-        success: data.imported, 
-        failed: data.errors?.length || 0, 
-        errors: data.errors || [] 
+      if (!res.ok) throw new Error(data?.message || 'Upload failed');
+
+      setImportSummary({
+        success: data.imported,
+        failed: data.failed || 0,
+        errors: (data.errors || []).map((e: any) => `Row ${e.row}${e.username ? ` (${e.username})` : ''}: ${e.message}`),
+        credentials: data.credentials || [],
       });
       addToast(tUsers('importSuccess') || 'Import completed', 'success');
       fetchUsers();
@@ -355,6 +377,18 @@ export default function AdminUsers() {
       </Card>
 
       {/* Add User Modal */}
+      {createdLogin && (
+        <Modal isOpen={true} onClose={() => setCreatedLogin(null)} title="Login details">
+          <div className="space-y-3 text-sm">
+            <p>Give these to the person. They will choose their own password when they first sign in.</p>
+            <p className="font-mono bg-surface-container p-3 rounded-xl">
+              {createdLogin.username}<br />{createdLogin.password}
+            </p>
+            <Button variant="primary" size="sm" onClick={() => setCreatedLogin(null)}>Done</Button>
+          </div>
+        </Modal>
+      )}
+
       {isOpenAdd && (
         <Modal isOpen={true} onClose={() => setIsOpenAdd(false)} title={tUsers('registerUser')}>
           <form onSubmit={handleAddUser} className="space-y-4 pt-2">
@@ -370,7 +404,7 @@ export default function AdminUsers() {
 
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-on-surface-variant">{tUsers('password')} / {tUsers('pin')}</label>
-              <Input type="password" required value={passwordOrPin} onChange={(e) => setPasswordOrPin(e.target.value)} />
+              <Input type="password" value={passwordOrPin} placeholder="Leave empty for a one-time password" onChange={(e) => setPasswordOrPin(e.target.value)} />
             </div>
 
             <div className="space-y-1.5">
@@ -384,6 +418,7 @@ export default function AdminUsers() {
                 <option value="parent">{tUsers('parentRole')}</option>
                 <option value="instructor">{tUsers('instructorRole')}</option>
                 <option value="admin">{tUsers('adminRole')}</option>
+                <option value="priest">Priest / كاهن</option>
               </select>
             </div>
 
@@ -424,6 +459,7 @@ export default function AdminUsers() {
                 <option value="parent">{tUsers('parentRole')}</option>
                 <option value="instructor">{tUsers('instructorRole')}</option>
                 <option value="admin">{tUsers('adminRole')}</option>
+                <option value="priest">Priest / كاهن</option>
               </select>
             </div>
 
@@ -445,7 +481,7 @@ export default function AdminUsers() {
           <form onSubmit={handleResetPassword} className="space-y-4 pt-2">
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-on-surface-variant">New Password / PIN</label>
-              <Input type="password" required value={passwordOrPin} onChange={(e) => setPasswordOrPin(e.target.value)} />
+              <Input type="password" value={passwordOrPin} placeholder="Leave empty for a one-time password" onChange={(e) => setPasswordOrPin(e.target.value)} />
             </div>
 
             <div className="flex gap-3 justify-end pt-4 border-t border-outline-variant">
@@ -498,6 +534,20 @@ export default function AdminUsers() {
                   </div>
                 </div>
                 
+                {importSummary.credentials.length > 0 && (
+                  <div className="bg-surface-container-lowest border border-primary/20 p-4 rounded-xl max-h-48 overflow-y-auto space-y-2">
+                    <h5 className="text-xs font-bold text-primary">One-time passwords (shown only now, everyone changes theirs at first login):</h5>
+                    <ul className="text-xs font-mono space-y-1">
+                      {importSummary.credentials.map((c) => <li key={c.username}>{c.username}: {c.temporaryPassword}</li>)}
+                    </ul>
+                    <Button variant="outline" size="sm" onClick={() => {
+                      const csv = 'username,temporaryPassword\n' + importSummary.credentials.map((c) => `${c.username},${c.temporaryPassword}`).join('\n');
+                      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+                      const a = document.createElement('a'); a.href = url; a.download = 'new-logins.csv'; a.click(); URL.revokeObjectURL(url);
+                    }}>Download logins</Button>
+                  </div>
+                )}
+
                 {importSummary.errors.length > 0 && (
                   <div className="bg-surface-container-lowest border border-error/20 p-4 rounded-xl max-h-40 overflow-y-auto">
                     <h5 className="text-xs font-bold text-error mb-2">Errors:</h5>

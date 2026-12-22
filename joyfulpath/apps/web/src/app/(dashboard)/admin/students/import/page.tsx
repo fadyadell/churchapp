@@ -28,7 +28,7 @@ export default function ImportStudentsPage() {
     const ws = xlsx.utils.json_to_sheet([{
       'Student Name': 'John Doe',
       'Username': 'john.doe',
-      'Password': 'password123',
+      'Password': '', // leave empty: each student gets a one-time password
       'Year': 'Grade 10',
       'Date of Birth': '2010-05-15',
       'Phone': '0100000000',

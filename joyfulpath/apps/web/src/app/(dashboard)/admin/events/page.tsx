@@ -22,6 +22,33 @@ interface EventItem {
   is_public: boolean;
 }
 
+/** API event (camelCase) -> this page's shape. */
+function fromApi(e: any): EventItem {
+  return {
+    ...e,
+    date: typeof e.date === 'string' ? e.date.slice(0, 10) : e.date,
+    end_time: e.endTime,
+    max_capacity: e.maxCapacity,
+    current_rsvp: e.currentRsvp ?? 0,
+    is_public: e.isPublic,
+  };
+}
+
+/** This page's form -> the API's fields. */
+function toApi(f: Omit<EventItem, 'id' | 'current_rsvp'>) {
+  return {
+    title: f.title,
+    description: f.description || '',
+    type: f.type,
+    date: f.date,
+    time: f.time,
+    endTime: f.end_time,
+    location: f.location,
+    maxCapacity: Number(f.max_capacity) || 1,
+    isPublic: !!f.is_public,
+  };
+}
+
 const EMPTY_FORM: Omit<EventItem, 'id' | 'current_rsvp'> = {
   title: '',
   description: '',
@@ -57,9 +84,11 @@ export default function AdminEventsPage() {
 
   const fetchEvents = useCallback(async () => {
     try {
-      const res = await fetch('/api/events');
+      // Staff see past events too, so they can still edit them.
+      const res = await fetch('/api/events?all=true');
       if (res.ok) {
-        setEvents((await res.json())?.data || await res.json() || []);
+        const data = await res.json();
+        setEvents((Array.isArray(data) ? data : data?.data || []).map(fromApi));
       }
     } catch (e) {
       console.error(e);
@@ -122,9 +151,9 @@ export default function AdminEventsPage() {
     try {
       if (editingId) {
         const res = await fetch(`/api/events/${editingId}`, {
-          method: 'PUT',
+          method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(form)
+          body: JSON.stringify(toApi(form))
         });
         if (res.ok) {
           showToast('Event updated successfully!');
@@ -136,7 +165,7 @@ export default function AdminEventsPage() {
         const res = await fetch('/api/events', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(form)
+          body: JSON.stringify(toApi(form))
         });
         if (res.ok) {
           showToast('Event created successfully!');

@@ -17,33 +17,18 @@ export default function ParentDashboard() {
   useEffect(() => {
     async function loadChildren() {
       try {
-        const res = await fetch('/api/users');
+        // Only the children linked to this parent's family.
+        const res = await fetch('/api/parent/children');
         if (res.ok) {
           const result = await res.json();
-          const childrenProfiles = Array.isArray(result) ? result : result.data;
-          
-          if (childrenProfiles && childrenProfiles.length > 0) {
-            setChildren(childrenProfiles);
-          } else {
-            setChildren([
-              {
-                id: 'demo-student-1',
-                displayName: 'يوسف ميخائيل',
-                totalXp: 2450,
-                totalPoints: 120,
-                currentStreak: 5,
-                avatarUrl: null,
-                role: 'student'
-              }
-            ]);
-          }
+          setChildren(result.children || []);
         }
       } catch (e) {
         console.error('Failed to load children', e);
       }
       setLoading(false);
     }
-    
+
     loadChildren();
   }, []);
 
@@ -61,11 +46,15 @@ export default function ParentDashboard() {
         </div>
       ) : (
         <div className="flex flex-col gap-8">
+          {children.length === 0 && (
+            <p className="text-on-surface-variant">لا يوجد أبناء مرتبطون بحسابك بعد. اطلب من خادم الفصل ربط حسابك بأبنائك.</p>
+          )}
           {children?.map((child) => {
-            const levelNum = child.currentLevel?.levelNumber || Math.floor(child.totalXp / 300) + 1;
-            const xpForNextLevel = levelNum * 300;
-            const xpProgress = (child.totalXp % 300) / 300 * 100;
-            const xpRemaining = xpForNextLevel - child.totalXp;
+            const levelNum = child.level.number;
+            const xpForNextLevel = child.level.maxXp;
+            const range = Math.max(1, child.level.maxXp - child.level.minXp);
+            const xpProgress = Math.min(100, Math.max(0, ((child.totalXp - child.level.minXp) / range) * 100));
+            const xpRemaining = Math.max(0, xpForNextLevel - child.totalXp);
 
             return (
               <div key={child.id} className="grid grid-cols-1 lg:grid-cols-12 gap-6">

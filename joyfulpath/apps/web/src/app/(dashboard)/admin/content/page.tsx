@@ -15,7 +15,8 @@ export default function AdminContentManagement() {
     try {
       const res = await fetch('/api/reading-plans');
       if (res.ok) {
-        setReadingPlans((await res.json())?.data || await res.json() || []);
+        const data = await res.json();
+        setReadingPlans(Array.isArray(data) ? data : data?.data || []);
       }
     } catch (e) {
       console.error(e);

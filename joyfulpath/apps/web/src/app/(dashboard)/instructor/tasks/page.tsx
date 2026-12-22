@@ -96,10 +96,11 @@ export default function InstructorTasks() {
 
   const handleReview = useCallback(async (id: string, approved: boolean) => {
     try {
-      const res = await fetch(`/api/tasks/submissions/${id}`, {
-        method: 'PUT',
+      const res = await fetch(`/api/tasks/submissions/${id}/review`, {
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ approved, feedback })
+        // XP and points default to the task's own rewards on the server.
+        body: JSON.stringify({ status: approved ? 'accepted' : 'rejected', feedback })
       });
       if (res.ok) {
         setSubmissions((prev) => prev?.filter((sub) => sub.id !== id));

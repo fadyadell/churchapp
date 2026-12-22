@@ -59,22 +59,14 @@ export default function RegisterPage() {
         const errorData = await res.json();
         addToast(errorData.message || tCommon('error'), 'error');
       } else {
-        const data = await res.json();
-        addToast(currentLocale === 'en' ? 'Account created successfully' : 'تم إنشاء الحساب بنجاح', 'success');
-        
-        // Save token
-        document.cookie = `ACCESS_TOKEN=${data.access_token}; path=/; max-age=${2 * 60 * 60}`;
-        
-        const userRole = data.user.role;
-        const redirectPath =
-          (userRole === 'admin' || userRole === 'instructor' || userRole === 'priest')
-            ? `/admin/dashboard`
-            : userRole === 'parent'
-            ? `/parent/dashboard`
-            : `/student/dashboard`;
-
-        router.refresh();
-        router.push(redirectPath);
+        // New accounts wait for an admin to approve them before they can sign in.
+        addToast(
+          currentLocale === 'en'
+            ? 'Account created. A servant will approve it soon, then you can sign in.'
+            : 'تم إنشاء الحساب. سيوافق عليه أحد الخدام قريباً ثم يمكنك تسجيل الدخول.',
+          'success',
+        );
+        router.push('/login');
       }
     } catch (err: any) {
       console.error('Registration error:', err);
