@@ -1,67 +1,54 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, FlatList, TouchableOpacity, ActivityIndicator } from 'react-native';
-import api from '../../services/api';
+import React from 'react';
+import { FlatList, RefreshControl, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import type { ScreenProps } from '../../navigation/types';
+import { useApi } from '../../hooks';
+import { colors, EmptyView, ErrorView, Loading } from '../../components/ui';
 
-export default function LessonsListScreen() {
-  const [lessons, setLessons] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+interface Lesson {
+  id: string;
+  title: string;
+  description?: string | null;
+  bibleReferences?: string | null;
+  xpReward: number;
+  status: string;
+  progress?: { status: string; completedAt?: string | null }[];
+}
 
-  useEffect(() => {
-    const fetchLessons = async () => {
-      try {
-        const response = await api.get('/lessons');
-        // Filter out published only if needed, backend should handle
-        setLessons(response.data);
-      } catch (e) {
-        console.error(e);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchLessons();
-  }, []);
+export default function LessonsListScreen({ navigation }: ScreenProps<'Lessons'>) {
+  const { data, error, loading, refreshing, refresh, reload } = useApi<Lesson[]>('/lessons');
 
-  if (loading) {
-    return <ActivityIndicator size="large" color="#4f46e5" style={{ flex: 1 }} />;
-  }
+  if (loading && !data) return <Loading />;
+  if (error && !data) return <ErrorView message={error} onRetry={reload} />;
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#f3f4f6', padding: 16 }}>
-      <Text style={{ fontSize: 24, fontWeight: 'bold', marginBottom: 16, color: '#111827' }}>
-        Lessons
-      </Text>
-      <FlatList
-        data={lessons}
-        keyExtractor={item => item.id}
-        renderItem={({ item }) => (
-          <TouchableOpacity 
-            style={{ 
-              backgroundColor: '#ffffff', 
-              padding: 16, 
-              borderRadius: 12, 
-              marginBottom: 12,
-              flexDirection: 'row',
-              alignItems: 'center'
-            }}
+    <FlatList
+      style={{ flex: 1, backgroundColor: colors.background }}
+      contentContainerStyle={{ padding: 16 }}
+      data={data ?? []}
+      keyExtractor={(item) => item.id}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
+      ListEmptyComponent={<EmptyView message="No lessons yet." />}
+      renderItem={({ item }) => {
+        const completed = item.progress?.some((p) => p.status === 'completed') ?? false;
+        return (
+          <TouchableOpacity
+            onPress={() => navigation.navigate('LessonDetail', { id: item.id, title: item.title })}
+            style={{ backgroundColor: '#fff', padding: 16, borderRadius: 12, marginBottom: 12, flexDirection: 'row', alignItems: 'center' }}
           >
-            <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: '#e0e7ff', alignItems: 'center', justifyContent: 'center', marginRight: 16 }}>
-              <Ionicons name="book" size={24} color="#4f46e5" />
-            </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#111827' }}>{item.title}</Text>
-              <Text style={{ color: '#6b7280', fontSize: 14 }}>{item.xpReward} XP Reward</Text>
+              <Text style={{ fontSize: 16, fontWeight: 'bold' }}>{item.title}</Text>
+              {item.bibleReferences ? <Text style={{ color: colors.primary, fontSize: 12, marginTop: 2 }}>{item.bibleReferences}</Text> : null}
+              {item.description ? <Text style={{ color: colors.muted, marginTop: 4 }} numberOfLines={2}>{item.description}</Text> : null}
+              <Text style={{ color: colors.success, fontWeight: 'bold', marginTop: 8 }}>
+                {completed ? 'Completed' : `+${item.xpReward} XP`}
+                {item.status !== 'published' ? ` • ${item.status}` : ''}
+              </Text>
             </View>
-            <Ionicons name="chevron-forward" size={24} color="#9ca3af" />
+            <Ionicons name={completed ? 'checkmark-circle' : 'chevron-forward'} size={24} color={completed ? colors.success : '#9ca3af'} />
           </TouchableOpacity>
-        )}
-        ListEmptyComponent={() => (
-          <View style={{ alignItems: 'center', marginTop: 40 }}>
-            <Ionicons name="document-text-outline" size={48} color="#9ca3af" />
-            <Text style={{ marginTop: 16, color: '#6b7280' }}>No lessons available</Text>
-          </View>
-        )}
-      />
-    </View>
+        );
+      }}
+    />
   );
 }

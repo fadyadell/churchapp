@@ -1,68 +1,68 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, FlatList, TouchableOpacity, ActivityIndicator } from 'react-native';
-import api from '../../services/api';
+import React from 'react';
+import { FlatList, RefreshControl, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import type { ScreenProps } from '../../navigation/types';
+import { useAuthStore } from '../../store/auth.store';
+import { useApi } from '../../hooks';
+import { colors, EmptyView, ErrorView, formatDate, Loading } from '../../components/ui';
 
-export default function TasksListScreen() {
-  const [tasks, setTasks] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+export interface TaskItem {
+  id: string;
+  title: string;
+  description?: string | null;
+  taskType?: string | null;
+  xpReward: number;
+  pointsReward: number;
+  dueDate?: string | null;
+  allowLate?: boolean;
+  status: string;
+  submissions?: { id: string; status: string; content?: string | null; feedback?: string | null; submittedAt?: string }[];
+}
 
-  useEffect(() => {
-    const fetchTasks = async () => {
-      try {
-        const response = await api.get('/homework');
-        setTasks(response.data);
-      } catch (e) {
-        console.error(e);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchTasks();
-  }, []);
+export const SUBMISSION_LABEL: Record<string, { label: string; color: string }> = {
+  pending: { label: 'Waiting for review', color: '#d97706' },
+  submitted: { label: 'Waiting for review', color: '#d97706' },
+  approved: { label: 'Approved', color: '#059669' },
+  accepted: { label: 'Approved', color: '#059669' },
+  rejected: { label: 'Not accepted', color: '#dc2626' },
+  revise: { label: 'Needs changes', color: '#dc2626' },
+};
 
-  if (loading) {
-    return <ActivityIndicator size="large" color="#ea580c" style={{ flex: 1 }} />;
-  }
+/** Students see their tasks and where each submission stands; staff see their classes' tasks. */
+export default function TasksListScreen({ navigation }: ScreenProps<'Tasks'>) {
+  const isStudent = useAuthStore((s) => s.user?.role === 'student');
+  const { data, error, loading, refreshing, refresh, reload } = useApi<TaskItem[]>('/tasks');
+
+  if (loading && !data) return <Loading />;
+  if (error && !data) return <ErrorView message={error} onRetry={reload} />;
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#f3f4f6', padding: 16 }}>
-      <Text style={{ fontSize: 24, fontWeight: 'bold', marginBottom: 16, color: '#111827' }}>
-        My Tasks
-      </Text>
-      <FlatList
-        data={tasks}
-        keyExtractor={item => item.id}
-        renderItem={({ item }) => (
-          <TouchableOpacity 
-            style={{ 
-              backgroundColor: '#ffffff', 
-              padding: 16, 
-              borderRadius: 12, 
-              marginBottom: 12,
-              flexDirection: 'row',
-              alignItems: 'center'
-            }}
+    <FlatList
+      style={{ flex: 1, backgroundColor: colors.background }}
+      contentContainerStyle={{ padding: 16 }}
+      data={data ?? []}
+      keyExtractor={(item) => item.id}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
+      ListEmptyComponent={<EmptyView message="No tasks right now." />}
+      renderItem={({ item }) => {
+        const submission = item.submissions?.[0];
+        const state = submission ? SUBMISSION_LABEL[submission.status] ?? { label: submission.status, color: colors.muted } : null;
+        return (
+          <TouchableOpacity
+            onPress={() => navigation.navigate('TaskDetail', { id: item.id, title: item.title })}
+            style={{ backgroundColor: '#fff', padding: 16, borderRadius: 12, marginBottom: 12, flexDirection: 'row', alignItems: 'center' }}
           >
-            <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: '#ffedd5', alignItems: 'center', justifyContent: 'center', marginRight: 16 }}>
-              <Ionicons name="checkbox" size={24} color="#ea580c" />
-            </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#111827' }}>{item.task?.title || 'Assignment'}</Text>
-              <Text style={{ color: item.status === 'GRADED' ? '#10b981' : '#f59e0b', fontSize: 14, fontWeight: 'bold' }}>
-                {item.status || 'PENDING'}
+              <Text style={{ fontSize: 16, fontWeight: 'bold' }}>{item.title}</Text>
+              {item.dueDate ? <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>Due {formatDate(item.dueDate)}</Text> : null}
+              <Text style={{ marginTop: 6, fontWeight: 'bold', color: state?.color ?? colors.success }}>
+                {isStudent ? (state ? state.label : `To do • +${item.xpReward} XP`) : `${item.submissions?.length ?? 0} submissions • +${item.xpReward} XP`}
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={24} color="#9ca3af" />
           </TouchableOpacity>
-        )}
-        ListEmptyComponent={() => (
-          <View style={{ alignItems: 'center', marginTop: 40 }}>
-            <Ionicons name="clipboard-outline" size={48} color="#9ca3af" />
-            <Text style={{ marginTop: 16, color: '#6b7280' }}>No tasks available</Text>
-          </View>
-        )}
-      />
-    </View>
+        );
+      }}
+    />
   );
 }

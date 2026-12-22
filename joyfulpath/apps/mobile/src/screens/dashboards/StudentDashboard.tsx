@@ -1,85 +1,99 @@
 import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Image } from 'react-native';
-import { useAuthStore } from '../../store/auth.store';
-import { Ionicons } from '@expo/vector-icons';
+import { RefreshControl, ScrollView, Text, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { displayNameOf, useAuthStore } from '../../store/auth.store';
+import { useApi } from '../../hooks';
+import { ActionGrid, Card, colors, ErrorView, Loading, Stat } from '../../components/ui';
+
+interface Summary {
+  user: { displayName?: string | null };
+  xp: number;
+  points: number;
+  streak: number;
+  longestStreak: number;
+  level: { number: number; title: string; minXp: number; maxXp: number | null; nextLevel?: { number: number; title: string; minXp: number } | null } | null;
+  activities: { id: string; detail: string; xp?: number | null; createdAt: string }[];
+}
 
 export default function StudentDashboard() {
-  const { user } = useAuthStore();
-  
-  // Placeholder gamification stats
-  const xp = 1450;
-  const level = 6;
-  const streak = 4;
-  const nextLevelXp = 1700;
-  
-  const progressPct = (xp / nextLevelXp) * 100;
+  const navigation = useNavigation();
+  const user = useAuthStore((s) => s.user);
+  const { data, error, loading, refreshing, refresh, reload } = useApi<Summary>('/me/summary');
+
+  if (loading && !data) return <Loading />;
+
+  const level = data?.level;
+  const next = level?.nextLevel;
+  const span = next ? next.minXp - (level?.minXp ?? 0) : 0;
+  const progress = data && next && span > 0 ? Math.min(100, Math.max(0, ((data.xp - (level?.minXp ?? 0)) / span) * 100)) : 100;
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: '#f3f4f6' }} contentContainerStyle={{ padding: 16 }}>
-      <View style={{ backgroundColor: '#4f46e5', borderRadius: 16, padding: 24, marginBottom: 16 }}>
-        <Text style={{ color: '#ffffff', fontSize: 24, fontWeight: 'bold', marginBottom: 8 }}>
-          Welcome, {user?.name || 'Student'}!
+    <ScrollView
+      style={{ flex: 1, backgroundColor: colors.background }}
+      contentContainerStyle={{ padding: 16 }}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
+    >
+      <View style={{ backgroundColor: colors.primary, borderRadius: 16, padding: 24, marginBottom: 16 }}>
+        <Text style={{ color: '#fff', fontSize: 24, fontWeight: 'bold', marginBottom: 8 }}>
+          Welcome, {data?.user?.displayName || displayNameOf(user, 'friend')}!
         </Text>
         <Text style={{ color: '#e0e7ff', fontSize: 16 }}>
-          You need {nextLevelXp - xp} more XP to reach Level {level + 1}.
+          {data && next
+            ? `${Math.max(0, next.minXp - data.xp)} more XP to reach level ${next.number}: ${next.title}.`
+            : data && level
+              ? `You are at the top level: ${level.title}.`
+              : 'Keep learning to earn XP.'}
         </Text>
       </View>
 
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16 }}>
-        <View style={{ flex: 1, backgroundColor: '#ffffff', padding: 16, borderRadius: 12, marginRight: 8, alignItems: 'center' }}>
-          <Ionicons name="flame" size={32} color="#f59e0b" />
-          <Text style={{ fontWeight: 'bold', marginTop: 8 }}>{streak} Days</Text>
-          <Text style={{ color: '#6b7280', fontSize: 12 }}>Streak</Text>
-        </View>
-        <View style={{ flex: 1, backgroundColor: '#ffffff', padding: 16, borderRadius: 12, marginHorizontal: 4, alignItems: 'center' }}>
-          <Ionicons name="star" size={32} color="#10b981" />
-          <Text style={{ fontWeight: 'bold', marginTop: 8 }}>{xp} XP</Text>
-          <Text style={{ color: '#6b7280', fontSize: 12 }}>Total XP</Text>
-        </View>
-        <View style={{ flex: 1, backgroundColor: '#ffffff', padding: 16, borderRadius: 12, marginLeft: 8, alignItems: 'center' }}>
-          <Ionicons name="ribbon" size={32} color="#4f46e5" />
-          <Text style={{ fontWeight: 'bold', marginTop: 8 }}>Level {level}</Text>
-          <Text style={{ color: '#6b7280', fontSize: 12 }}>Verse Master</Text>
-        </View>
-      </View>
+      {error && !data ? <ErrorView message={error} onRetry={reload} /> : null}
 
-      <View style={{ backgroundColor: '#ffffff', borderRadius: 12, padding: 16, marginBottom: 16 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
-          <Text style={{ fontWeight: 'bold' }}>Level Progress</Text>
-          <Text style={{ color: '#6b7280', fontSize: 12 }}>{xp} / {nextLevelXp} XP</Text>
-        </View>
-        <View style={{ height: 12, backgroundColor: '#e5e7eb', borderRadius: 6, overflow: 'hidden' }}>
-          <View style={{ height: '100%', width: `${progressPct}%`, backgroundColor: '#4f46e5' }} />
-        </View>
-      </View>
+      {data ? (
+        <>
+          <View style={{ flexDirection: 'row', marginBottom: 16, marginHorizontal: -4 }}>
+            <Stat icon="flame" color="#f59e0b" value={`${data.streak} ${data.streak === 1 ? 'day' : 'days'}`} label="Streak" />
+            <Stat icon="star" color={colors.success} value={`${data.xp} XP`} label={`${data.points} points`} />
+            <Stat icon="ribbon" color={colors.primary} value={level ? `Level ${level.number}` : 'No level'} label={level?.title ?? ''} />
+          </View>
 
-      <Text style={{ fontSize: 18, fontWeight: 'bold', marginBottom: 12, marginTop: 8 }}>Quick Actions</Text>
-      
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
-        {[
-          { title: 'Explore Lessons', icon: 'book', color: '#4f46e5', bg: '#e0e7ff' },
-          { title: 'My Tasks', icon: 'checkbox', color: '#ea580c', bg: '#ffedd5' },
-          { title: 'Reading Plan', icon: 'book-outline', color: '#9333ea', bg: '#f3e8ff' },
-          { title: 'Rewards', icon: 'gift', color: '#ca8a04', bg: '#fef08a' }
-        ].map((action, index) => (
-          <TouchableOpacity 
-            key={index} 
-            style={{ 
-              width: '48%', 
-              backgroundColor: '#ffffff', 
-              borderRadius: 12, 
-              padding: 16, 
-              marginBottom: 16,
-              alignItems: 'center'
-            }}
-          >
-            <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: action.bg, alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
-              <Ionicons name={action.icon as any} size={24} color={action.color} />
-            </View>
-            <Text style={{ fontWeight: 'bold', textAlign: 'center' }}>{action.title}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+          {level ? (
+            <Card>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
+                <Text style={{ fontWeight: 'bold' }}>Level progress</Text>
+                <Text style={{ color: colors.muted, fontSize: 12 }}>
+                  {next ? `${data.xp} / ${next.minXp} XP` : `${data.xp} XP`}
+                </Text>
+              </View>
+              <View style={{ height: 12, backgroundColor: colors.border, borderRadius: 6, overflow: 'hidden' }}>
+                <View style={{ height: '100%', width: `${progress}%`, backgroundColor: colors.primary }} />
+              </View>
+            </Card>
+          ) : null}
+        </>
+      ) : null}
+
+      <Text style={{ fontSize: 18, fontWeight: 'bold', marginBottom: 12, marginTop: 8 }}>Quick actions</Text>
+      <ActionGrid
+        actions={[
+          { title: 'Lessons', icon: 'book', color: '#4f46e5', bg: '#e0e7ff', onPress: () => navigation.navigate('Lessons') },
+          { title: 'My tasks', icon: 'checkbox', color: '#ea580c', bg: '#ffedd5', onPress: () => navigation.navigate('Tasks') },
+          { title: 'Events', icon: 'calendar', color: '#2563eb', bg: '#dbeafe', onPress: () => navigation.navigate('Events') },
+          { title: 'Leaderboard', icon: 'trophy', color: '#ca8a04', bg: '#fef08a', onPress: () => navigation.navigate('Leaderboard') },
+          { title: 'Check in to class', icon: 'qr-code', color: '#059669', bg: '#d1fae5', onPress: () => navigation.navigate('QRScanner') },
+        ]}
+      />
+
+      {data && data.activities.length > 0 ? (
+        <>
+          <Text style={{ fontSize: 18, fontWeight: 'bold', marginBottom: 12 }}>Recent activity</Text>
+          {data.activities.slice(0, 5).map((a) => (
+            <Card key={a.id} style={{ paddingVertical: 12 }}>
+              <Text>{a.detail}</Text>
+              <Text style={{ color: colors.muted, fontSize: 12, marginTop: 4 }}>{new Date(a.createdAt).toLocaleString()}</Text>
+            </Card>
+          ))}
+        </>
+      ) : null}
     </ScrollView>
   );
 }
