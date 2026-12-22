@@ -1,5 +1,7 @@
 'use client';
 
+import { useUser } from '@/hooks/useUser';
+
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 
@@ -9,8 +11,9 @@ export default function StudentProfilePage() {
   const [siblings, setSiblings] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // In a real app we would get the role from session/context
-  const userRole = 'admin'; // Mocking role to show private notes
+  // Private notes are for staff only (this page is also limited to staff in proxy.ts).
+  const { profile } = useUser();
+  const userRole = profile?.role ?? '';
 
   useEffect(() => {
     async function fetchData() {

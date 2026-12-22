@@ -25,9 +25,9 @@ export class CreateQuizDto {
   @IsOptional()
   description?: string;
 
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  quizType: string;
+  quizType?: string;
 
   @IsInt()
   @Min(0)

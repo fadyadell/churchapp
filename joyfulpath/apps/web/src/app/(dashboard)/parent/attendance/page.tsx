@@ -19,7 +19,13 @@ export default function ParentAttendance() {
 
   useEffect(() => {
     async function loadAttendanceData() {
-      if (!childId) return;
+      if (!childId) {
+        // No child chosen: use the first child linked to this account.
+        const kids = await fetch('/api/parent/children').then((r) => (r.ok ? r.json() : { children: [] }));
+        if (kids.children?.[0]) window.location.replace(`${window.location.pathname}?child=${kids.children[0].id}`);
+        else setLoading(false);
+        return;
+      }
 
       try {
         const res = await fetch(`/api/parent/attendance?child=${childId}`);
@@ -29,14 +35,6 @@ export default function ParentAttendance() {
           
           if (data.attendance && data.attendance.length > 0) {
             setAttendance(data.attendance);
-          } else {
-            // Mock data fallback if none found
-            setAttendance([
-              { id: '1', date: '2026-06-28', status: 'present', notes: 'Excellent' },
-              { id: '2', date: '2026-06-21', status: 'present', notes: '' },
-              { id: '3', date: '2026-06-14', status: 'late', notes: 'Late by 10 mins' },
-              { id: '4', date: '2026-06-07', status: 'absent', notes: 'Sick' }
-            ]);
           }
         }
       } catch (e) {

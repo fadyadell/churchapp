@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Post,
+  Delete,
   Body,
   Param,
   Request,
@@ -29,6 +30,28 @@ export class QuizzesController {
   ) {
     return this.quizzesService.createQuiz(
       createQuizDto,
+      req.user.userId,
+      req.user.role,
+    );
+  }
+
+  @Roles('admin', 'instructor', 'priest')
+  @Delete(':id')
+  remove(
+    @Request() req: { user: { userId: string; role: string } },
+    @Param('id') id: string,
+  ) {
+    return this.quizzesService.removeQuiz(id, req.user.userId, req.user.role);
+  }
+
+  @Roles('admin', 'instructor', 'priest')
+  @Delete('questions/:questionId')
+  removeQuestion(
+    @Request() req: { user: { userId: string; role: string } },
+    @Param('questionId') questionId: string,
+  ) {
+    return this.quizzesService.removeQuestion(
+      questionId,
       req.user.userId,
       req.user.role,
     );

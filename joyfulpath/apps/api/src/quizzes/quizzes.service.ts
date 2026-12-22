@@ -34,7 +34,7 @@ export class QuizzesService {
   }
 
   async createQuiz(createQuizDto: CreateQuizDto, userId: string, role: string) {
-    if (role !== 'instructor' && role !== 'admin') {
+    if (!['instructor', 'admin', 'priest'].includes(role)) {
       throw new ForbiddenException(
         'Only instructors or admins can create quizzes',
       );
@@ -47,9 +47,44 @@ export class QuizzesService {
     return this.prisma.quiz.create({
       data: {
         ...createQuizDto,
+        quizType: createQuizDto.quizType || 'lesson_review',
+        availableFrom: createQuizDto.availableFrom
+          ? new Date(createQuizDto.availableFrom)
+          : undefined,
+        availableUntil: createQuizDto.availableUntil
+          ? new Date(createQuizDto.availableUntil)
+          : undefined,
         createdBy: userId,
       },
     });
+  }
+
+  async removeQuiz(id: string, userId: string, role: string) {
+    const quiz = await this.prisma.quiz.findFirst({
+      where: { id, deletedAt: null },
+    });
+    if (!quiz) throw new NotFoundException('Quiz not found');
+    if (role === 'instructor') {
+      await this.verifyInstructorClassAccess(quiz.classId, userId);
+    }
+    await this.prisma.quiz.update({
+      where: { id },
+      data: { deletedAt: new Date() },
+    });
+    return { success: true };
+  }
+
+  async removeQuestion(questionId: string, userId: string, role: string) {
+    const question = await this.prisma.question.findUnique({
+      where: { id: questionId },
+      include: { quiz: true },
+    });
+    if (!question) throw new NotFoundException('Question not found');
+    if (role === 'instructor') {
+      await this.verifyInstructorClassAccess(question.quiz.classId, userId);
+    }
+    await this.prisma.question.delete({ where: { id: questionId } });
+    return { success: true };
   }
 
   async addQuestion(

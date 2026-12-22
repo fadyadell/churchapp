@@ -20,7 +20,13 @@ export default function ParentReports() {
 
   useEffect(() => {
     async function loadReportData() {
-      if (!childId) return;
+      if (!childId) {
+        // No child chosen: use the first child linked to this account.
+        const kids = await fetch('/api/parent/children').then((r) => (r.ok ? r.json() : { children: [] }));
+        if (kids.children?.[0]) window.location.replace(`${window.location.pathname}?child=${kids.children[0].id}`);
+        else setLoading(false);
+        return;
+      }
 
       try {
         const res = await fetch(`/api/parent/reports?child=${childId}`);
@@ -30,21 +36,10 @@ export default function ParentReports() {
 
           if (data.progress && data.progress.length > 0) {
             setLessonsProgress(data.progress);
-          } else {
-            setLessonsProgress([
-              { id: '1', progress_pct: 100, lessons: { title: 'Genesis - The Creation story' } },
-              { id: '2', progress_pct: 60, lessons: { title: 'Noah - Ark and covenant' } },
-              { id: '3', progress_pct: 0, lessons: { title: 'Abraham - Father of many nations' } }
-            ]);
           }
 
           if (data.quizzes && data.quizzes.length > 0) {
             setQuizAttempts(data.quizzes);
-          } else {
-            setQuizAttempts([
-              { id: '1', score: 90, total_possible: 100, percentage: 90.0, passed: true, completed_at: '2026-06-25', quizzes: { title: 'Creation Review Quiz' } },
-              { id: '2', score: 50, total_possible: 100, percentage: 50.0, passed: false, completed_at: '2026-06-20', quizzes: { title: 'Covenants Challenge' } }
-            ]);
           }
         }
       } catch (e) {

@@ -32,7 +32,14 @@ export default function InstructorQuizzes() {
       const res = await fetch('/api/quizzes');
       if (res.ok) {
         const data = await res.json();
-        setQuizzes(Array.isArray([]) ? [] : (Array.isArray(data) ? data : data?.data || []));
+        setQuizzes((Array.isArray(data) ? data : data?.data || []).map((q: any) => ({
+          ...q,
+          titleEn: q.title,
+          titleAr: q.description || q.title,
+          xp: q.xpReward,
+          points: q.pointsReward,
+          questionCount: q.questions?.length ?? 0,
+        })));
       }
     } catch (e) {
       console.error(e);
@@ -46,8 +53,9 @@ export default function InstructorQuizzes() {
         const res = await fetch('/api/classes');
         if (res.ok) {
           const data = await res.json();
-          setClasses(Array.isArray([]) ? [] : (Array.isArray(data) ? data : data?.data || []));
-          if (data.length > 0) setClassId(data[0].id);
+          const list = Array.isArray(data) ? data : data?.data || [];
+          setClasses(list);
+          if (list.length > 0) setClassId(list[0].id);
         }
       } catch (e) {}
     }
@@ -80,19 +88,23 @@ export default function InstructorQuizzes() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          titleEn,
-          titleAr,
-          passingScore,
-          xp,
-          points,
-          classId
+          title: titleEn,
+          // The Arabic title is kept in the description field.
+          description: titleAr,
+          passingScore: Number(passingScore),
+          xpReward: Number(xp),
+          pointsReward: Number(points),
+          classId,
+          status: 'published',
         })
       });
 
       if (res.ok) {
+        const created = await res.json();
         addToast(tQuizzes('publishSuccess'), 'success');
         setIsOpen(false);
-        fetchQuizzes();
+        // Next step: add the questions.
+        window.location.href = `/instructor/quizzes/${created.id}/builder`;
         
         // Reset Form
         setTitleEn('');
@@ -160,11 +172,16 @@ export default function InstructorQuizzes() {
                   {title}
                 </CardTitle>
 
+                <p className="text-xs text-on-surface-variant">{quiz.questionCount} {isAr ? 'سؤال' : 'questions'}</p>
                 <div className="flex justify-end gap-3 pt-2">
-                  <Button variant="ghost" size="sm" className="h-9 px-3 text-xs">
+                  <Button variant="ghost" size="sm" className="h-9 px-3 text-xs" onClick={() => { window.location.href = `/instructor/quizzes/${quiz.id}/builder`; }}>
                     {tCommon('edit')}
                   </Button>
-                  <Button variant="outline" size="sm" className="h-9 px-3 text-xs text-error hover:bg-error/5 hover:text-error border-outline-variant/60">
+                  <Button variant="outline" size="sm" className="h-9 px-3 text-xs text-error hover:bg-error/5 hover:text-error border-outline-variant/60" onClick={async () => {
+                    if (!confirm(isAr ? 'حذف هذا الاختبار؟' : 'Delete this quiz?')) return;
+                    const res = await fetch(`/api/quizzes/${quiz.id}`, { method: 'DELETE' });
+                    if (res.ok) fetchQuizzes(); else addToast('Failed to delete quiz', 'error');
+                  }}>
                     {tCommon('delete')}
                   </Button>
                 </div>

@@ -71,7 +71,7 @@ export default function InstructorTasks() {
         const res = await fetch('/api/classes');
         if (res.ok) {
           const data = await res.json();
-          setClasses(Array.isArray([]) ? [] : (Array.isArray(data) ? data : data?.data || []));
+          setClasses((Array.isArray(data) ? data : data?.data || []));
           if (data.length > 0) setNewTaskClassId(data[0].id);
         }
       } catch (e) {}
