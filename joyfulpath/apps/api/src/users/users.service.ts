@@ -10,19 +10,44 @@ import { Prisma, User } from '@joyfulpath/database';
 import * as bcrypt from 'bcryptjs';
 import * as xlsx from 'xlsx';
 import { getChildIdsForParent } from '../common/security/family-access';
-import { assertStrongEnough, generateTempPassword } from '../common/security/passwords';
+import {
+  assertStrongEnough,
+  generateTempPassword,
+} from '../common/security/passwords';
 
-export const ROLES = ['admin', 'priest', 'instructor', 'parent', 'student'] as const;
+export const ROLES = [
+  'admin',
+  'priest',
+  'instructor',
+  'parent',
+  'student',
+] as const;
 
 /** Fields anyone may change on their own profile (and parents on their children's). */
 const PROFILE_FIELDS = [
-  'firstName', 'lastName', 'displayName', 'email', 'phone', 'address', 'school',
-  'schoolYear', 'gender', 'dateOfBirth', 'locale', 'avatarUrl',
+  'firstName',
+  'lastName',
+  'displayName',
+  'email',
+  'phone',
+  'address',
+  'school',
+  'schoolYear',
+  'gender',
+  'dateOfBirth',
+  'locale',
+  'avatarUrl',
 ] as const;
 /** Extra fields only admins and priests may change. */
 const ADMIN_FIELDS = [
-  'username', 'role', 'isActive', 'accountStatus', 'churchId', 'branchId',
-  'familyId', 'forcePasswordChange',
+  'username',
+  'role',
+  'isActive',
+  'accountStatus',
+  'churchId',
+  'branchId',
+  'familyId',
+  'forcePasswordChange',
 ] as const;
 
 function pick(data: any, fields: readonly string[]) {
@@ -42,7 +67,10 @@ function strip<T>(user: T): T {
 }
 
 /** Class ids an instructor teaches: classes they created or are a member of as instructor. */
-export async function instructorClassIds(prisma: PrismaService, userId: string) {
+export async function instructorClassIds(
+  prisma: PrismaService,
+  userId: string,
+) {
   const classes = await prisma.class.findMany({
     where: {
       OR: [
@@ -63,10 +91,13 @@ export class UsersService {
   async create(body: any): Promise<any> {
     const data: any = pick(body, [...PROFILE_FIELDS, ...ADMIN_FIELDS]);
     if (!data.username || !data.firstName || !data.lastName) {
-      throw new BadRequestException('username, firstName and lastName are required');
+      throw new BadRequestException(
+        'username, firstName and lastName are required',
+      );
     }
     data.role = data.role || 'student';
-    if (!ROLES.includes(data.role)) throw new BadRequestException('Unknown role');
+    if (!ROLES.includes(data.role))
+      throw new BadRequestException('Unknown role');
     const generated = body.password ? undefined : generateTempPassword();
     const password = body.password || generated;
     assertStrongEnough(password);
@@ -78,7 +109,8 @@ export class UsersService {
       const user = strip(await this.prisma.user.create({ data }));
       return generated ? { ...user, temporaryPassword: generated } : user;
     } catch (e: any) {
-      if (e?.code === 'P2002') throw new ConflictException('Username or email already exists');
+      if (e?.code === 'P2002')
+        throw new ConflictException('Username or email already exists');
       throw e;
     }
   }
@@ -114,10 +146,16 @@ export class UsersService {
     if (currentUser.role === 'student') {
       where.id = currentUser.userId;
     } else if (currentUser.role === 'parent') {
-      const childIds = await getChildIdsForParent(this.prisma, currentUser.userId);
+      const childIds = await getChildIdsForParent(
+        this.prisma,
+        currentUser.userId,
+      );
       where.id = { in: [currentUser.userId, ...childIds] };
     } else if (currentUser.role === 'instructor') {
-      const classIds = await instructorClassIds(this.prisma, currentUser.userId);
+      const classIds = await instructorClassIds(
+        this.prisma,
+        currentUser.userId,
+      );
       where.classMembers = {
         some: { classId: { in: classIds } },
       };
@@ -127,8 +165,20 @@ export class UsersService {
     if (query.accountStatus) where.accountStatus = String(query.accountStatus);
     const take = Math.min(Math.max(Number(limit) || 10, 1), 500);
     const skip = (Math.max(Number(page) || 1, 1) - 1) * take;
-    const sortable = ['createdAt', 'firstName', 'lastName', 'displayName', 'username', 'totalXp', 'totalPoints', 'role'];
-    const orderBy = { [sortable.includes(sortBy) ? sortBy : 'createdAt']: sortDesc === 'true' ? 'desc' : 'asc' };
+    const sortable = [
+      'createdAt',
+      'firstName',
+      'lastName',
+      'displayName',
+      'username',
+      'totalXp',
+      'totalPoints',
+      'role',
+    ];
+    const orderBy = {
+      [sortable.includes(sortBy) ? sortBy : 'createdAt']:
+        sortDesc === 'true' ? 'desc' : 'asc',
+    };
 
     const [data, total] = await Promise.all([
       this.prisma.user.findMany({ where, skip, take, orderBy }),
@@ -148,29 +198,45 @@ export class UsersService {
    * Rows without a password get a one-time password, returned once in `credentials`.
    */
   async importUsers(buffer: Buffer, currentUser: any) {
-    const workbook = xlsx.read(buffer, { type: 'buffer', raw: false, dense: true });
+    const workbook = xlsx.read(buffer, {
+      type: 'buffer',
+      raw: false,
+      dense: true,
+    });
     const sheet = workbook.Sheets[workbook.SheetNames[0]];
     if (!sheet) throw new BadRequestException('The file has no rows');
-    const rows: any[] = xlsx.utils.sheet_to_json(sheet, { defval: '', raw: false });
-    if (rows.length === 0) throw new BadRequestException('The file has no rows');
-    if (rows.length > 1000) throw new BadRequestException('Import at most 1000 rows at a time');
+    const rows: any[] = xlsx.utils.sheet_to_json(sheet, {
+      defval: '',
+      raw: false,
+    });
+    if (rows.length === 0)
+      throw new BadRequestException('The file has no rows');
+    if (rows.length > 1000)
+      throw new BadRequestException('Import at most 1000 rows at a time');
 
-    const credentials: { row: number; username: string; temporaryPassword: string }[] = [];
+    const credentials: {
+      row: number;
+      username: string;
+      temporaryPassword: string;
+    }[] = [];
     const errors: { row: number; username?: string; message: string }[] = [];
     let imported = 0;
     for (let i = 0; i < rows.length; i++) {
       const raw = rows[i];
       const row: any = {};
-      for (const [k, v] of Object.entries(raw)) row[String(k).trim()] = typeof v === 'string' ? v.trim() : v;
+      for (const [k, v] of Object.entries(raw))
+        row[String(k).trim()] = typeof v === 'string' ? v.trim() : v;
       const rowNumber = i + 2; // header is row 1
       try {
         const role = (row.role || 'student').toLowerCase();
-        if (!ROLES.includes(role as any)) throw new Error(`Unknown role "${row.role}"`);
+        if (!ROLES.includes(role))
+          throw new Error(`Unknown role "${row.role}"`);
         if (role === 'admin' && currentUser?.role !== 'admin') {
           throw new Error('Only an admin can import admin accounts');
         }
         if (!row.username) throw new Error('username is required');
-        if (!row.firstName || !row.lastName) throw new Error('firstName and lastName are required');
+        if (!row.firstName || !row.lastName)
+          throw new Error('firstName and lastName are required');
         const created = await this.create({
           firstName: row.firstName,
           lastName: row.lastName,
@@ -186,17 +252,28 @@ export class UsersService {
         });
         imported++;
         if (created.temporaryPassword) {
-          credentials.push({ row: rowNumber, username: row.username, temporaryPassword: created.temporaryPassword });
+          credentials.push({
+            row: rowNumber,
+            username: row.username,
+            temporaryPassword: created.temporaryPassword,
+          });
         }
       } catch (e: any) {
-        errors.push({ row: rowNumber, username: row.username, message: e?.response?.message || e?.message || String(e) });
+        errors.push({
+          row: rowNumber,
+          username: row.username,
+          message: e?.response?.message || e?.message || String(e),
+        });
       }
     }
     return { imported, failed: errors.length, errors, credentials };
   }
 
   async completeProfile(id: string, data: any): Promise<User> {
-    const processedData: any = { ...pick(data, PROFILE_FIELDS), isProfileComplete: true };
+    const processedData: any = {
+      ...pick(data, PROFILE_FIELDS),
+      isProfileComplete: true,
+    };
     const user = await this.prisma.user.update({
       where: { id },
       data: processedData,
@@ -260,13 +337,19 @@ export class UsersService {
     if (!user) throw new NotFoundException('User not found');
 
     if (currentUser.role === 'parent') {
-      const childIds = await getChildIdsForParent(this.prisma, currentUser.userId);
+      const childIds = await getChildIdsForParent(
+        this.prisma,
+        currentUser.userId,
+      );
       if (childIds.includes(id)) return;
       throw new ForbiddenException("Cannot access another family's data");
     }
 
     if (currentUser.role === 'instructor') {
-      const classIds = await instructorClassIds(this.prisma, currentUser.userId);
+      const classIds = await instructorClassIds(
+        this.prisma,
+        currentUser.userId,
+      );
       const isMember = await this.prisma.classMember.findFirst({
         where: { userId: id, classId: { in: classIds } },
       });
@@ -291,7 +374,8 @@ export class UsersService {
     let data: any;
     if (!currentUser || ['admin', 'priest'].includes(currentUser.role)) {
       data = pick(body, [...PROFILE_FIELDS, ...ADMIN_FIELDS]);
-      if (data.role && !ROLES.includes(data.role)) throw new BadRequestException('Unknown role');
+      if (data.role && !ROLES.includes(data.role))
+        throw new BadRequestException('Unknown role');
       if (body?.password) {
         assertStrongEnough(body.password);
         data.passwordHash = await bcrypt.hash(body.password, 10);
@@ -304,7 +388,10 @@ export class UsersService {
       data = pick(body, PROFILE_FIELDS);
     } else if (currentUser.role === 'parent') {
       if (currentUser.userId !== id) {
-        const childIds = await getChildIdsForParent(this.prisma, currentUser.userId);
+        const childIds = await getChildIdsForParent(
+          this.prisma,
+          currentUser.userId,
+        );
         if (!childIds.includes(id)) {
           throw new ForbiddenException("Cannot modify another family's data");
         }
@@ -323,7 +410,8 @@ export class UsersService {
       return strip(await this.prisma.user.update({ where: { id }, data }));
     } catch (e: any) {
       if (e?.code === 'P2025') throw new NotFoundException('User not found');
-      if (e?.code === 'P2002') throw new ConflictException('Username or email already exists');
+      if (e?.code === 'P2002')
+        throw new ConflictException('Username or email already exists');
       throw e;
     }
   }

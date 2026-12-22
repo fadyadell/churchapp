@@ -29,7 +29,11 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   async validate(payload: any) {
     // Only access tokens may authenticate requests (not password-reset or other purpose tokens).
     // Tokens issued before `typ` existed carry no typ but always carry a role.
-    if (payload?.typ ? payload.typ !== 'access' : !payload?.role || payload?.purpose) {
+    if (
+      payload?.typ
+        ? payload.typ !== 'access'
+        : !payload?.role || payload?.purpose
+    ) {
       throw new UnauthorizedException();
     }
     return {

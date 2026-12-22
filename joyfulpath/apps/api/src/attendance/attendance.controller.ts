@@ -40,7 +40,11 @@ export class AttendanceController {
     req: { user: { userId: string; role: string; familyId?: string } },
     @Body() dto: StaffScanDto,
   ) {
-    return this.attendanceService.staffScan(dto, req.user.userId, req.user.role);
+    return this.attendanceService.staffScan(
+      dto,
+      req.user.userId,
+      req.user.role,
+    );
   }
 
   @Roles('student')

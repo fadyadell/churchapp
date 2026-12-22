@@ -46,7 +46,8 @@ export class AuthService {
     }
 
     // Role is checked after the password, with the same message, so it can't be used to probe usernames.
-    if (!isMatch || user.role !== role) throw new UnauthorizedException(INVALID);
+    if (!isMatch || user.role !== role)
+      throw new UnauthorizedException(INVALID);
     if (!user.isActive || user.deletedAt || user.accountStatus === 'archived') {
       throw new UnauthorizedException('Account is deactivated');
     }
@@ -94,7 +95,8 @@ export class AuthService {
       where: { OR: [{ username }, ...(email ? [{ email }] : [])] },
       select: { id: true },
     });
-    if (clash) throw new ConflictException('That username or email is already in use');
+    if (clash)
+      throw new ConflictException('That username or email is already in use');
 
     const user = await this.prisma.user.create({
       data: {
@@ -112,7 +114,8 @@ export class AuthService {
       select: { id: true, username: true, role: true, accountStatus: true },
     });
     return {
-      message: 'Account created. An admin needs to approve it before you can sign in.',
+      message:
+        'Account created. An admin needs to approve it before you can sign in.',
       user,
     };
   }
@@ -132,36 +135,57 @@ export class AuthService {
   }
 
   /** Looks the account up by email or username, and mails the account's own email address. */
-  async forgotPassword(
-    identifier: string,
-  ): Promise<{ message: string; token?: string; email?: string; name?: string }> {
-    const message = 'If that account has an email address, a reset link has been sent.';
+  async forgotPassword(identifier: string): Promise<{
+    message: string;
+    token?: string;
+    email?: string;
+    name?: string;
+  }> {
+    const message =
+      'If that account has an email address, a reset link has been sent.';
     if (!identifier || typeof identifier !== 'string') return { message };
-    const user = await this.usersService.findByUsernameOrEmail(identifier.trim());
+    const user = await this.usersService.findByUsernameOrEmail(
+      identifier.trim(),
+    );
     if (!user || !user.email || !user.isActive) return { message };
 
     const token = await this.jwtService.signAsync(
-      { sub: user.id, typ: 'password-reset', pwd: passwordFingerprint(user.passwordHash) },
+      {
+        sub: user.id,
+        typ: 'password-reset',
+        pwd: passwordFingerprint(user.passwordHash),
+      },
       { expiresIn: '15m' },
     );
     return { message, token, email: user.email, name: user.firstName };
   }
 
-  async resetPassword(token: string, newPassword: string): Promise<{ message: string }> {
+  async resetPassword(
+    token: string,
+    newPassword: string,
+  ): Promise<{ message: string }> {
     assertStrongEnough(newPassword);
     let payload: any;
     try {
       payload = await this.jwtService.verifyAsync(token);
     } catch {
-      throw new UnauthorizedException('Invalid or expired password reset token');
+      throw new UnauthorizedException(
+        'Invalid or expired password reset token',
+      );
     }
     if (payload?.typ !== 'password-reset') {
-      throw new UnauthorizedException('Invalid or expired password reset token');
+      throw new UnauthorizedException(
+        'Invalid or expired password reset token',
+      );
     }
-    const user = await this.prisma.user.findUnique({ where: { id: payload.sub } });
+    const user = await this.prisma.user.findUnique({
+      where: { id: payload.sub },
+    });
     // The fingerprint makes each link single-use: after a reset the hash changes and the link dies.
     if (!user || passwordFingerprint(user.passwordHash) !== payload.pwd) {
-      throw new UnauthorizedException('Invalid or expired password reset token');
+      throw new UnauthorizedException(
+        'Invalid or expired password reset token',
+      );
     }
     await this.usersService.changePassword(user.id, newPassword);
     return { message: 'Password has been successfully reset' };

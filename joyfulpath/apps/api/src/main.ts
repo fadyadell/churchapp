@@ -26,7 +26,10 @@ async function bootstrap() {
   // TRUST_PROXY: number of proxy hops (default 1), or "false" to turn off.
   const trustProxy = process.env.TRUST_PROXY ?? '1';
   if (trustProxy !== 'false') {
-    app.set('trust proxy', /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy);
+    app.set(
+      'trust proxy',
+      /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy,
+    );
   }
 
   // Security: HTTP headers
@@ -56,7 +59,10 @@ async function bootstrap() {
     .build();
   const document = SwaggerModule.createDocument(app, config);
   // API docs are useful in development but list every route, so they stay off in production.
-  if (process.env.NODE_ENV !== 'production' || process.env.ENABLE_API_DOCS === 'true') {
+  if (
+    process.env.NODE_ENV !== 'production' ||
+    process.env.ENABLE_API_DOCS === 'true'
+  ) {
     SwaggerModule.setup('api/docs', app, document);
   }
 

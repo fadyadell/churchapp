@@ -18,7 +18,9 @@ export class LogMailTransport implements MailTransport {
   readonly name = 'log';
   constructor(private readonly log: (line: string) => void) {}
   async send(message: MailMessage) {
-    this.log(`[mail:log] to=${message.to} subject="${message.subject}"\n${message.text}`);
+    this.log(
+      `[mail:log] to=${message.to} subject="${message.subject}"\n${message.text}`,
+    );
   }
 }
 

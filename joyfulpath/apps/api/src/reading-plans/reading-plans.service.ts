@@ -98,7 +98,12 @@ export class ReadingPlansService {
     return this.prisma.readingPlan.findMany({ orderBy: { createdAt: 'desc' } });
   }
 
-  create(data: { title: string; description: string | null; durationDays: number; content: string }) {
+  create(data: {
+    title: string;
+    description: string | null;
+    durationDays: number;
+    content: string;
+  }) {
     return this.prisma.readingPlan.create({ data });
   }
 
@@ -107,7 +112,8 @@ export class ReadingPlansService {
       this.prisma.readingPlanProgress.deleteMany({ where: { planId: id } }),
       this.prisma.readingPlan.deleteMany({ where: { id } }),
     ]);
-    if (deleted.count === 0) throw new NotFoundException('Reading plan not found');
+    if (deleted.count === 0)
+      throw new NotFoundException('Reading plan not found');
     return { success: true };
   }
 }

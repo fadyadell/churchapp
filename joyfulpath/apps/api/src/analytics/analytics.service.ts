@@ -1,4 +1,8 @@
-import { Injectable, ForbiddenException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  ForbiddenException,
+  BadRequestException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -192,7 +196,12 @@ export class AnalyticsService {
     let classIds: string[] | undefined;
     if (role === 'instructor') {
       const classes = await this.prisma.class.findMany({
-        where: { OR: [{ createdBy: userId }, { members: { some: { userId, role: 'instructor' } } }] },
+        where: {
+          OR: [
+            { createdBy: userId },
+            { members: { some: { userId, role: 'instructor' } } },
+          ],
+        },
         select: { id: true },
       });
       classIds = classes.map((c) => c.id);
@@ -203,26 +212,39 @@ export class AnalyticsService {
     if (opts.classId) classIds = [opts.classId];
 
     const end = opts.endDate ? new Date(opts.endDate) : new Date();
-    const start = opts.startDate ? new Date(opts.startDate) : new Date(end.getTime() - 90 * 864e5);
+    const start = opts.startDate
+      ? new Date(opts.startDate)
+      : new Date(end.getTime() - 90 * 864e5);
     if (isNaN(start.getTime()) || isNaN(end.getTime())) {
       throw new BadRequestException('Invalid date range');
     }
     const classFilter = classIds ? { classId: { in: classIds } } : {};
-    const studentWhere: any = { role: 'student', isActive: true, deletedAt: null };
-    if (classIds) studentWhere.classMembers = { some: { classId: { in: classIds } } };
+    const studentWhere: any = {
+      role: 'student',
+      isActive: true,
+      deletedAt: null,
+    };
+    if (classIds)
+      studentWhere.classMembers = { some: { classId: { in: classIds } } };
 
     const [students, lessons, quizzes, tasks] = await Promise.all([
       this.prisma.user.findMany({
         where: studentWhere,
         select: {
-          id: true, displayName: true, totalXp: true, totalPoints: true, currentStreak: true,
-          lastActiveAt: true, _count: { select: { studentBadges: true } },
+          id: true,
+          displayName: true,
+          totalXp: true,
+          totalPoints: true,
+          currentStreak: true,
+          lastActiveAt: true,
+          _count: { select: { studentBadges: true } },
         },
       }),
       this.prisma.lesson.findMany({
         where: { ...classFilter, deletedAt: null, status: 'published' },
         select: {
-          id: true, title: true,
+          id: true,
+          title: true,
           progress: { select: { status: true, completedAt: true } },
         },
         take: 50,
@@ -231,7 +253,8 @@ export class AnalyticsService {
       this.prisma.quiz.findMany({
         where: { ...classFilter, deletedAt: null },
         select: {
-          id: true, title: true,
+          id: true,
+          title: true,
           attempts: {
             where: { completedAt: { gte: start, lte: end } },
             select: { percentage: true, passed: true },
@@ -243,7 +266,8 @@ export class AnalyticsService {
       this.prisma.task.findMany({
         where: { ...classFilter, deletedAt: null },
         select: {
-          id: true, title: true,
+          id: true,
+          title: true,
           submissions: {
             where: { submittedAt: { gte: start, lte: end } },
             select: { status: true },
@@ -256,7 +280,8 @@ export class AnalyticsService {
 
     const totalXp = students.reduce((sum, st) => sum + st.totalXp, 0);
     const activeStudents = students.filter(
-      (st) => st.lastActiveAt && st.lastActiveAt >= start && st.lastActiveAt <= end,
+      (st) =>
+        st.lastActiveAt && st.lastActiveAt >= start && st.lastActiveAt <= end,
     ).length;
 
     return {
@@ -268,13 +293,17 @@ export class AnalyticsService {
         averageXp: students.length ? Math.round(totalXp / students.length) : 0,
       },
       lessonCompletion: lessons.map((l) => {
-        const completed = l.progress.filter((p) => p.status === 'completed').length;
+        const completed = l.progress.filter(
+          (p) => p.status === 'completed',
+        ).length;
         return {
           lessonId: l.id,
           title: l.title,
           total: students.length,
           completed,
-          completionRate: students.length ? Math.round((completed / students.length) * 100) : 0,
+          completionRate: students.length
+            ? Math.round((completed / students.length) * 100)
+            : 0,
         };
       }),
       quizPerformance: quizzes.map((q) => {
@@ -283,8 +312,14 @@ export class AnalyticsService {
           quizId: q.id,
           title: q.title,
           attempts: n,
-          averageScore: n ? Math.round(q.attempts.reduce((a, t) => a + Number(t.percentage), 0) / n) : 0,
-          passRate: n ? Math.round((q.attempts.filter((t) => t.passed).length / n) * 100) : 0,
+          averageScore: n
+            ? Math.round(
+                q.attempts.reduce((a, t) => a + Number(t.percentage), 0) / n,
+              )
+            : 0,
+          passRate: n
+            ? Math.round((q.attempts.filter((t) => t.passed).length / n) * 100)
+            : 0,
         };
       }),
       taskSubmissions: tasks.map((t) => ({
@@ -292,7 +327,9 @@ export class AnalyticsService {
         title: t.title,
         total: t.submissions.length,
         pending: t.submissions.filter((x) => x.status === 'pending').length,
-        approved: t.submissions.filter((x) => ['accepted', 'approved'].includes(x.status)).length,
+        approved: t.submissions.filter((x) =>
+          ['accepted', 'approved'].includes(x.status),
+        ).length,
         rejected: t.submissions.filter((x) => x.status === 'rejected').length,
       })),
       topStudents: [...students]

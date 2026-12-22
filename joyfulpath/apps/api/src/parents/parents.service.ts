@@ -1,4 +1,8 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { getChildIdsForParent } from '../common/security/family-access';
 import { instructorClassIds } from '../users/users.service';
@@ -8,7 +12,10 @@ export class ParentsService {
   constructor(private readonly prisma: PrismaService) {}
 
   /** Staff may look at any student; a parent only at their own children. */
-  private async assertCanSee(childId: string, user: { userId: string; role: string }) {
+  private async assertCanSee(
+    childId: string,
+    user: { userId: string; role: string },
+  ) {
     if (!childId) throw new NotFoundException('Choose a child');
     if (['admin', 'priest'].includes(user.role)) return;
     if (user.role === 'instructor') {
@@ -22,24 +29,48 @@ export class ParentsService {
     if (user.role !== 'parent') throw new ForbiddenException();
     const childIds = await getChildIdsForParent(this.prisma, user.userId);
     if (!childIds.includes(childId)) {
-      throw new ForbiddenException("You can only see your own children's records");
+      throw new ForbiddenException(
+        "You can only see your own children's records",
+      );
     }
   }
 
   private async profile(childId: string) {
     const child = await this.prisma.user.findUnique({
       where: { id: childId },
-      select: { id: true, displayName: true, firstName: true, lastName: true, avatarUrl: true, totalXp: true, totalPoints: true, currentStreak: true },
+      select: {
+        id: true,
+        displayName: true,
+        firstName: true,
+        lastName: true,
+        avatarUrl: true,
+        totalXp: true,
+        totalPoints: true,
+        currentStreak: true,
+      },
     });
     if (!child) throw new NotFoundException('Child not found');
     return child;
   }
 
   async children(user: { userId: string; role: string }) {
-    const ids = user.role === 'parent' ? await getChildIdsForParent(this.prisma, user.userId) : [];
+    const ids =
+      user.role === 'parent'
+        ? await getChildIdsForParent(this.prisma, user.userId)
+        : [];
     const children = await this.prisma.user.findMany({
       where: { id: { in: ids } },
-      select: { id: true, displayName: true, firstName: true, lastName: true, avatarUrl: true, totalXp: true, totalPoints: true, currentStreak: true, schoolYear: true },
+      select: {
+        id: true,
+        displayName: true,
+        firstName: true,
+        lastName: true,
+        avatarUrl: true,
+        totalXp: true,
+        totalPoints: true,
+        currentStreak: true,
+        schoolYear: true,
+      },
       orderBy: { firstName: 'asc' },
     });
     return { children };
@@ -56,7 +87,10 @@ export class ParentsService {
         include: { class: { select: { id: true, name: true } } },
       }),
     ]);
-    const counts = { present: 0, late: 0, absent: 0, excused: 0 } as Record<string, number>;
+    const counts = { present: 0, late: 0, absent: 0, excused: 0 } as Record<
+      string,
+      number
+    >;
     for (const r of records) counts[r.status] = (counts[r.status] || 0) + 1;
     const attended = (counts.present || 0) + (counts.late || 0);
     return {
@@ -64,7 +98,9 @@ export class ParentsService {
       summary: {
         total: records.length,
         ...counts,
-        attendanceRate: records.length ? Math.round((attended / records.length) * 100) : 0,
+        attendanceRate: records.length
+          ? Math.round((attended / records.length) * 100)
+          : 0,
       },
       attendance: records.map((r) => ({
         id: r.id,

@@ -28,12 +28,22 @@ export class ReadingPlansController {
   @Roles('admin', 'priest')
   @Post()
   create(
-    @Body() body: { title?: string; description?: string; durationDays?: number; content?: unknown },
+    @Body()
+    body: {
+      title?: string;
+      description?: string;
+      durationDays?: number;
+      content?: unknown;
+    },
   ) {
     const title = body?.title?.trim();
     const durationDays = Number(body?.durationDays);
     if (!title) throw new BadRequestException('title is required');
-    if (!Number.isInteger(durationDays) || durationDays < 1 || durationDays > 366) {
+    if (
+      !Number.isInteger(durationDays) ||
+      durationDays < 1 ||
+      durationDays > 366
+    ) {
       throw new BadRequestException('durationDays must be between 1 and 366');
     }
     return this.readingPlansService.create({

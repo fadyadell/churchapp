@@ -204,7 +204,8 @@ export class StudentsService {
   }
 
   async createStudent(body: any, currentUser: any) {
-    const parentCredentials: { username: string; temporaryPassword: string }[] = [];
+    const parentCredentials: { username: string; temporaryPassword: string }[] =
+      [];
     const created = await this.prisma.$transaction(async (tx) => {
       let familyId = null;
 
@@ -362,7 +363,11 @@ export class StudentsService {
 
       return { student, studentPassword };
     });
-    const { passwordHash: _ph, pinHash: _pin, ...student } = created.student as any;
+    const {
+      passwordHash: _ph,
+      pinHash: _pin,
+      ...student
+    } = created.student as any;
     return {
       ...student,
       // Shown once to the staff member so they can hand out the login details.
@@ -400,7 +405,8 @@ export class StudentsService {
   async executeImport(validRows: any[], currentUser: any, classId?: string) {
     const results: any[] = [];
     const errors: any[] = [];
-    const parentCredentials: { username: string; temporaryPassword: string }[] = [];
+    const parentCredentials: { username: string; temporaryPassword: string }[] =
+      [];
 
     // Check class access for instructor
     if (classId && currentUser?.role === 'instructor') {

@@ -71,7 +71,11 @@ export class AuthController {
   ) {
     const result = await this.authService.forgotPassword(email || username);
     if (result.token && result.email) {
-      await this.mailService.sendPasswordResetEmail(result.email, result.token, result.name);
+      await this.mailService.sendPasswordResetEmail(
+        result.email,
+        result.token,
+        result.name,
+      );
     }
     return { message: result.message };
   }

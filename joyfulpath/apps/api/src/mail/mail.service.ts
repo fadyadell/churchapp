@@ -29,7 +29,9 @@ export class MailService {
       return new SmtpMailTransport({
         host,
         port,
-        secure: (config.get<string>('SMTP_SECURE') ?? String(port === 465)) === 'true',
+        secure:
+          (config.get<string>('SMTP_SECURE') ?? String(port === 465)) ===
+          'true',
         user: config.get<string>('SMTP_USER') || undefined,
         pass: config.get<string>('SMTP_PASS') || undefined,
         from,
@@ -40,23 +42,32 @@ export class MailService {
       process.env.NODE_ENV === 'production' &&
       config.get<string>('MAIL_ALLOW_LOG') !== 'true'
     ) {
-      throw new Error('Set MAIL_DRIVER=smtp in production (or MAIL_ALLOW_LOG=true to only log emails)');
+      throw new Error(
+        'Set MAIL_DRIVER=smtp in production (or MAIL_ALLOW_LOG=true to only log emails)',
+      );
     }
     return new LogMailTransport((line) => logger.log(line));
   }
 
   /** Base address of the web app, used to build links in emails. */
   private appUrl() {
-    return (this.config.get<string>('APP_URL') || 'http://localhost:3000').replace(/\/+$/, '');
+    return (
+      this.config.get<string>('APP_URL') || 'http://localhost:3000'
+    ).replace(/\/+$/, '');
   }
 
   passwordResetUrl(token: string) {
     const template =
-      this.config.get<string>('PASSWORD_RESET_URL') || `${this.appUrl()}/reset-password?token={token}`;
+      this.config.get<string>('PASSWORD_RESET_URL') ||
+      `${this.appUrl()}/reset-password?token={token}`;
     return template.replace('{token}', encodeURIComponent(token));
   }
 
-  async sendPasswordResetEmail(email: string, resetToken: string, name?: string) {
+  async sendPasswordResetEmail(
+    email: string,
+    resetToken: string,
+    name?: string,
+  ) {
     const url = this.passwordResetUrl(resetToken);
     const greeting = name ? `Hi ${name},` : 'Hi,';
     const text = [

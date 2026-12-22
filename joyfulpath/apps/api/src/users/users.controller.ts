@@ -68,7 +68,9 @@ export class UsersController {
 
   @Roles('admin', 'priest')
   @Post('import')
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 2 * 1024 * 1024 } }))
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: 2 * 1024 * 1024 } }),
+  )
   importUsers(@UploadedFile() file: Express.Multer.File, @Req() req: any) {
     if (!file) throw new BadRequestException('No file uploaded');
     if (!/\.(csv|xlsx)$/i.test(file.originalname)) {
@@ -101,11 +103,7 @@ export class UsersController {
 
   @Roles('admin', 'priest', 'instructor', 'student', 'parent')
   @Patch(':id')
-  update(
-    @Param('id') id: string,
-    @Body() updateUserDto: any,
-    @Req() req: any,
-  ) {
+  update(@Param('id') id: string, @Body() updateUserDto: any, @Req() req: any) {
     return this.usersService.update(id, updateUserDto, req.user);
   }
 

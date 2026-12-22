@@ -169,17 +169,32 @@ export class AttendanceService {
       const membership = await this.prisma.classMember.findUnique({
         where: { classId_userId: { classId, userId: studentId } },
       });
-      if (!membership) throw new BadRequestException('This student is not in the selected class');
+      if (!membership)
+        throw new BadRequestException(
+          'This student is not in the selected class',
+        );
     }
     if (role === 'instructor') {
       await this.verifyInstructorClassAccess(classId, staffId, role);
     }
 
     const now = new Date();
-    const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const startOfDay = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate(),
+    );
+    const endOfDay = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() + 1,
+    );
     const existing = await this.prisma.attendance.findFirst({
-      where: { classId, userId: studentId, date: { gte: startOfDay, lt: endOfDay } },
+      where: {
+        classId,
+        userId: studentId,
+        date: { gte: startOfDay, lt: endOfDay },
+      },
     });
     const student_ = { id: student.id, displayName: student.displayName };
     if (existing) {
@@ -201,7 +216,13 @@ export class AttendanceService {
         recordedBy: staffId,
       },
     });
-    await this.gamificationService.awardActivity(studentId, 'attendance', record.id, 20, 0);
+    await this.gamificationService.awardActivity(
+      studentId,
+      'attendance',
+      record.id,
+      20,
+      0,
+    );
     await this.gamificationService.processXpGain(studentId);
     return {
       success: true,

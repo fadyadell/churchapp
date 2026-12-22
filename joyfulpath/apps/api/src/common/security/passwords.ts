@@ -13,7 +13,9 @@ export function generateTempPassword(length = 10): string {
 
 export const MIN_PASSWORD_LENGTH = 8;
 
-export function assertStrongEnough(password: unknown): asserts password is string {
+export function assertStrongEnough(
+  password: unknown,
+): asserts password is string {
   if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH) {
     throw new BadRequestException(
       `Password must be at least ${MIN_PASSWORD_LENGTH} characters`,

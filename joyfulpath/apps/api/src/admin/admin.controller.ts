@@ -15,7 +15,8 @@ import { Roles } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 
 class ApprovalDto {
-  @IsString() @IsNotEmpty()
+  @IsString()
+  @IsNotEmpty()
   userId!: string;
 
   @IsIn(['approve', 'reject'])
@@ -51,7 +52,9 @@ export class AdminController {
   @Post('approvals')
   @HttpCode(200)
   async decide(@Body() dto: ApprovalDto) {
-    const user = await this.prisma.user.findUnique({ where: { id: dto.userId } });
+    const user = await this.prisma.user.findUnique({
+      where: { id: dto.userId },
+    });
     if (!user) throw new NotFoundException('User not found');
     if (user.accountStatus !== 'pending') {
       throw new BadRequestException('This account is not waiting for approval');

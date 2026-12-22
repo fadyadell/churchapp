@@ -1,6 +1,21 @@
-import { Injectable, ForbiddenException, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  ForbiddenException,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 
-const EDITABLE = ['title', 'description', 'type', 'date', 'time', 'endTime', 'location', 'maxCapacity', 'isPublic'];
+const EDITABLE = [
+  'title',
+  'description',
+  'type',
+  'date',
+  'time',
+  'endTime',
+  'location',
+  'maxCapacity',
+  'isPublic',
+];
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateEventDto } from './dto/create-event.dto';
 
@@ -23,7 +38,8 @@ export class EventsService {
 
   async findAll(role: string, includePast = false) {
     const isStaff = ['admin', 'priest', 'instructor'].includes(role);
-    const whereClause: any = isStaff && includePast ? {} : { date: { gte: new Date() } };
+    const whereClause: any =
+      isStaff && includePast ? {} : { date: { gte: new Date() } };
     if (role === 'student' || role === 'parent') {
       whereClause.isPublic = true;
     }
@@ -39,9 +55,11 @@ export class EventsService {
       throw new ForbiddenException('Unauthorized to update events');
     }
     const data: any = {};
-    for (const k of EDITABLE) if (updateData?.[k] !== undefined) data[k] = updateData[k];
+    for (const k of EDITABLE)
+      if (updateData?.[k] !== undefined) data[k] = updateData[k];
     if (data.date) data.date = new Date(data.date);
-    if (data.maxCapacity !== undefined) data.maxCapacity = Number(data.maxCapacity);
+    if (data.maxCapacity !== undefined)
+      data.maxCapacity = Number(data.maxCapacity);
     try {
       return await this.prisma.event.update({ where: { id }, data });
     } catch (e: any) {
@@ -82,7 +100,8 @@ export class EventsService {
         where: { id: eventId, currentRsvp: { lt: event.maxCapacity } },
         data: { currentRsvp: { increment: 1 } },
       });
-      if (bumped.count === 0) throw new BadRequestException('Event is at maximum capacity');
+      if (bumped.count === 0)
+        throw new BadRequestException('Event is at maximum capacity');
       await tx.eventRsvp.create({ data: { eventId, userId } });
       const updated = await tx.event.findUnique({ where: { id: eventId } });
       return { success: true, message: 'You are signed up', event: updated };
@@ -91,7 +110,9 @@ export class EventsService {
 
   async cancelRsvp(eventId: string, userId: string) {
     return this.prisma.$transaction(async (tx) => {
-      const deleted = await tx.eventRsvp.deleteMany({ where: { eventId, userId } });
+      const deleted = await tx.eventRsvp.deleteMany({
+        where: { eventId, userId },
+      });
       if (deleted.count === 0) {
         return { success: true, message: 'You were not signed up' };
       }
