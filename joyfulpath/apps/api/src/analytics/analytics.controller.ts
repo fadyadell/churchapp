@@ -31,6 +31,12 @@ export class AnalyticsController {
     });
   }
 
+  @Roles('admin', 'priest', 'instructor')
+  @Get('insights')
+  getInsights(@Request() req: { user: { userId: string; role: string } }) {
+    return this.analyticsService.getInsights(req.user.userId, req.user.role);
+  }
+
   @Get('class/:classId/overview')
   getClassOverview(
     @Request()

@@ -1,61 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, BarChart, Bar, Cell, PieChart, Pie } from 'recharts';
 import { useTranslations, useLocale } from 'next-intl';
 import { Card, CardContent, CardTitle, CardHeader, ProgressBar, BadgeTag } from '@/components/ui';
+import { useApiData } from '@/hooks/useApiData';
 
-// ── Mock Data ──────────────────────────────────────────────────────
-const ATTENDANCE_TREND = [
- { week: 'W1', value: 72 }, { week: 'W2', value: 78 }, { week: 'W3', value: 85 },
- { week: 'W4', value: 80 }, { week: 'W5', value: 88 }, { week: 'W6', value: 82 },
- { week: 'W7', value: 91 }, { week: 'W8', value: 95 },
-];
-
-const WEEKLY_ACTIVE = [
- { label: 'Mon', value: 8 }, { label: 'Tue', value: 12 }, { label: 'Wed', value: 20 },
- { label: 'Thu', value: 15 }, { label: 'Fri', value: 25 }, { label: 'Sat', value: 34 },
- { label: 'Sun', value: 40 },
-];
-
-const XP_DISTRIBUTION = [
- { bracket: '0 – 100', count: 8, color: 'bg-red-400' },
- { bracket: '100 – 500', count: 15, color: 'bg-orange-400' },
- { bracket: '500 – 1000', count: 22, color: 'bg-yellow-400' },
- { bracket: '1000 – 2000', count: 12, color: 'bg-green-400' },
- { bracket: '2000+', count: 5, color: 'bg-blue-500' },
-];
-
-const TOP_STUDENTS = [
- { name: 'Jonathan Junior', xp: 2450, level: 8, badges: 12, avatar: '🏆' },
- { name: 'Mary Grace', xp: 2100, level: 7, badges: 10, avatar: '⭐' },
- { name: 'Andrew Faith', xp: 1800, level: 6, badges: 8, avatar: '🌟' },
- { name: 'Sarah Hope', xp: 1550, level: 5, badges: 7, avatar: '💎' },
- { name: 'Mark David', xp: 1200, level: 4, badges: 5, avatar: '🔥' },
-];
-
-const RETENTION_FUNNEL = [
- { stage: 'Registered', stageAr: 'مسجل', count: 62, pct: 100 },
- { stage: 'First Lesson', stageAr: 'أول درس', count: 55, pct: 89 },
- { stage: 'First Quiz', stageAr: 'أول اختبار', count: 42, pct: 68 },
- { stage: '5-Day Streak', stageAr: 'سلسلة 5 أيام', count: 28, pct: 45 },
- { stage: '10 Lessons', stageAr: '10 دروس', count: 18, pct: 29 },
-];
-
-const CLASS_PERFORMANCE = [
- { name: 'Class A (Primary)', value: 85 },
- { name: 'Class B (Junior)', value: 65 },
- { name: 'Class C (Senior)', value: 92 },
-];
-
-const ENGAGEMENT_HEATMAP = [
- [3, 5, 7, 4, 6, 8, 9], // Week 1
- [2, 6, 8, 5, 7, 9, 10], // Week 2
- [4, 3, 6, 7, 8, 10, 8], // Week 3
- [5, 7, 9, 6, 5, 7, 6], // Week 4
-];
-
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const AVATARS = ['🏆', '⭐', '🌟', '💎', '🔥'];
 
 export default function AdminAnalytics() {
  const tNav = useTranslations('nav');
@@ -66,22 +16,25 @@ export default function AdminAnalytics() {
  const isAr = locale === 'ar';
 
 
- const [stats, setStats] = useState({
- totalStudents: 62,
- totalPointsRedeemed: 1450,
- totalPointsAwarded: 4250,
- });
+ const { data } = useApiData<any>('/analytics/insights');
+ const stats = {
+ totalStudents: data?.totalStudents ?? 0,
+ totalPointsRedeemed: data?.totalPointsRedeemed ?? 0,
+ totalPointsAwarded: data?.totalPointsAwarded ?? 0,
+ };
+ const ATTENDANCE_TREND: { week: string; value: number }[] = data?.attendanceTrend ?? [];
+ const WEEKLY_ACTIVE: { label: string; value: number }[] = data?.weeklyActive ?? [];
+ const XP_DISTRIBUTION: { bracket: string; count: number; color: string }[] = data?.xpDistribution ?? [];
+ const TOP_STUDENTS = (data?.topStudents ?? []).map((st: any, i: number) => ({ ...st, avatar: AVATARS[i] || '⭐' }));
+ const RETENTION_FUNNEL: { stage: string; stageAr: string; count: number; pct: number }[] = data?.retentionFunnel ?? [];
+ const CLASS_PERFORMANCE: { name: string; value: number }[] = data?.classPerformance ?? [];
+ const ENGAGEMENT_HEATMAP: number[][] = data?.heatmap ?? [];
+ const DAYS: string[] = data?.days ?? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
- useEffect(() => {
- async function fetchStats() {
+ const redeemPct = stats.totalPointsAwarded ? Math.round((stats.totalPointsRedeemed / stats.totalPointsAwarded) * 100) : 0;
 
- }
- fetchStats();
- }, []);
-
- const redeemPct = Math.round((stats.totalPointsRedeemed / stats.totalPointsAwarded) * 100);
-
- const maxXpCount = Math.max(...XP_DISTRIBUTION?.map(d => d.count));
+ const maxXpCount = Math.max(1, ...XP_DISTRIBUTION.map(d => d.count));
+ const heatMax = Math.max(1, ...ENGAGEMENT_HEATMAP.flat());
 
  return (
  <div className="space-y-6 animate-[slide-up_0.4s_ease-out]">
@@ -279,7 +232,7 @@ export default function AdminAnalytics() {
  <span className="w-12 text-[10px] font-bold text-on-surface-variant text-end">{isAr ? `أسبوع ${wi + 1}` : `Week ${wi + 1}`}</span>
  <div className="flex gap-2 flex-1">
  {week?.map((val, di) => {
- const intensity = Math.min(val / 10, 1);
+ const intensity = Math.min(val / heatMax, 1);
  return (
  <div
  key={di}
