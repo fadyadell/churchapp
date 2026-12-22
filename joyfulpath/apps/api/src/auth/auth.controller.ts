@@ -17,6 +17,9 @@ import { RegisterDto } from './dto/register.dto';
 import { Throttle } from '@nestjs/throttler';
 import { MailService } from '../mail/mail.service';
 
+// Sign-in attempts per IP per minute (AUTH_RATE_LIMIT, default 10).
+const AUTH_LIMIT = Number(process.env.AUTH_RATE_LIMIT || 10);
+
 @Controller('auth')
 export class AuthController {
   constructor(
@@ -24,7 +27,7 @@ export class AuthController {
     private mailService: MailService,
   ) {}
 
-  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Throttle({ default: { limit: AUTH_LIMIT, ttl: 60000 } })
   @HttpCode(HttpStatus.OK)
   @Post('login')
   async signIn(
@@ -56,13 +59,13 @@ export class AuthController {
     return result;
   }
 
-  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Throttle({ default: { limit: Math.max(1, Math.ceil(AUTH_LIMIT / 2)), ttl: 60000 } })
   @Post('register')
   register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
   }
 
-  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Throttle({ default: { limit: Math.max(1, Math.ceil(AUTH_LIMIT / 2)), ttl: 60000 } })
   @HttpCode(HttpStatus.OK)
   @Post('forgot-password')
   async forgotPassword(
@@ -80,7 +83,7 @@ export class AuthController {
     return { message: result.message };
   }
 
-  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Throttle({ default: { limit: AUTH_LIMIT, ttl: 60000 } })
   @HttpCode(HttpStatus.OK)
   @Post('reset-password')
   async resetPassword(
