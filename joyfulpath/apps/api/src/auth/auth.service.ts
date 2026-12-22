@@ -128,8 +128,25 @@ export class AuthService {
     return this.jwtService.signAsync(this.accessPayload(user));
   }
 
-  async changePassword(userId: string, newPass: string): Promise<string> {
+  /**
+   * Set a new password. Outside a forced change (one-time password), the current password
+   * is required, so a borrowed session can't lock the owner out.
+   */
+  async changePassword(
+    userId: string,
+    newPass: string,
+    currentPassword?: string,
+  ): Promise<string> {
     assertStrongEnough(newPass);
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new UnauthorizedException();
+    if (!user.forcePasswordChange) {
+      const ok =
+        !!currentPassword &&
+        (await bcrypt.compare(currentPassword, user.passwordHash));
+      if (!ok)
+        throw new BadRequestException('Your current password is not correct');
+    }
     await this.usersService.changePassword(userId, newPass);
     return this.refreshToken(userId);
   }
