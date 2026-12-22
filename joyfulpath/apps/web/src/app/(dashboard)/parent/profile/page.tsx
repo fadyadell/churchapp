@@ -1,9 +1,11 @@
 ﻿'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { Card, CardContent, CardHeader, CardTitle, Button, Input, Avatar } from '@/components/ui';
-import { useUser } from '@/hooks/useUser';
+import { useUser, refreshUser } from '@/hooks/useUser';
+import { apiClient } from '@/lib/apiClient';
+import { useParentChildren } from '@/components/parent/ChildPicker';
 import { useNotificationStore } from '@/stores/notifications.store';
 
 export default function ParentProfile() {
@@ -17,42 +19,64 @@ export default function ParentProfile() {
   const isAr = locale === 'ar';
   const user = profile;
 
-  const [name, setName] = useState(user?.display_name || 'Samuel Amir');
-  const [email, setEmail] = useState(user?.email || 'samuel.amir@example.com');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
   const [currentPin, setCurrentPin] = useState('');
   const [newPin, setNewPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
+  const [saving, setSaving] = useState(false);
 
-  const handleUpdateProfile = (e: React.FormEvent) => {
+  // Fill the form once the account has loaded.
+  useEffect(() => {
+    if (user) {
+      setName(user.display_name || '');
+      setEmail(user.email || '');
+    }
+  }, [user]);
+
+  const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    addToast(tProfile('profileUpdateSuccess'), 'success');
+    if (!user) return;
+    setSaving(true);
+    try {
+      await apiClient.patch(`/users/${user.id}`, { displayName: name.trim(), email: email.trim() || null });
+      await refreshUser();
+      addToast(tProfile('profileUpdateSuccess'), 'success');
+    } catch (err: any) {
+      addToast(err?.message || tCommon('error'), 'error');
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleChangePin = (e: React.FormEvent) => {
+  // Parents sign in with a password, so this section changes the password.
+  const handleChangePin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentPin || !newPin || !confirmPin) {
       addToast(tProfile('fillAllPin'), 'error');
       return;
     }
-    if (newPin.length !== 4 || isNaN(Number(newPin))) {
-      addToast(tProfile('pinMustBeFour'), 'error');
+    if (newPin.length < 8) {
+      addToast(isAr ? 'يجب أن تكون كلمة المرور ٨ أحرف على الأقل' : 'The new password needs at least 8 characters', 'error');
       return;
     }
     if (newPin !== confirmPin) {
       addToast(tProfile('pinNotMatch'), 'error');
       return;
     }
-    addToast(tProfile('pinChangeSuccess'), 'success');
-    setCurrentPin('');
-    setNewPin('');
-    setConfirmPin('');
+    try {
+      await apiClient.post('/auth/change-password', { currentPassword: currentPin, password: newPin });
+      addToast(isAr ? 'تم تغيير كلمة المرور' : 'Password changed', 'success');
+      setCurrentPin('');
+      setNewPin('');
+      setConfirmPin('');
+    } catch (err: any) {
+      addToast(err?.message || tCommon('error'), 'error');
+    }
   };
 
-  // Mock children data
-  const children = [
-    { name: 'Jonathan Junior', level: 3, xp: 450, streak: 5 },
-    { name: 'Mary Grace', level: 2, xp: 280, streak: 3 },
-  ];
+  const { children: linked } = useParentChildren();
+  const children = linked.map((c) => ({ name: c.displayName, level: c.level.number, xp: c.totalXp, streak: c.currentStreak }));
 
   return (
     <div className="space-y-6 animate-[slide-up_0.4s_ease-out] max-w-4xl">
@@ -86,11 +110,11 @@ export default function ParentProfile() {
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-on-surface-variant">{isAr ? 'البريد الإلكتروني' : 'Email'}</label>
-                <Input value={email} onChange={(e) => setEmail(e.target.value)} type="email" required />
+                <Input value={email} onChange={(e) => setEmail(e.target.value)} type="email" />
               </div>
             </div>
             <div className="flex justify-end">
-              <Button variant="primary" size="sm" type="submit">{tCommon('save')}</Button>
+              <Button variant="primary" size="sm" type="submit" loading={saving}>{tCommon('save')}</Button>
             </div>
           </form>
         </CardContent>
@@ -127,23 +151,23 @@ export default function ParentProfile() {
       {/* Change PIN */}
       <Card className="border border-outline-variant bg-surface-container-lowest shadow-sm">
         <CardHeader>
-          <CardTitle className="text-lg font-black">{tProfile('changePin')}</CardTitle>
+          <CardTitle className="text-lg font-black">{isAr ? 'تغيير كلمة المرور' : 'Change password'}</CardTitle>
         </CardHeader>
         <CardContent className="p-6 pt-0">
           <form onSubmit={handleChangePin} className="space-y-4 max-w-sm">
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-on-surface-variant">{tProfile('currentPin')}</label>
-              <Input type="password" maxLength={4} value={currentPin} onChange={(e) => setCurrentPin(e.target.value)} placeholder="••••" />
+              <label className="text-xs font-bold text-on-surface-variant">{isAr ? 'كلمة المرور الحالية' : 'Current password'}</label>
+              <Input type="password" value={currentPin} onChange={(e) => setCurrentPin(e.target.value)} placeholder="••••••••" />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-on-surface-variant">{tProfile('newPin')}</label>
-              <Input type="password" maxLength={4} value={newPin} onChange={(e) => setNewPin(e.target.value)} placeholder="••••" />
+              <label className="text-xs font-bold text-on-surface-variant">{isAr ? 'كلمة المرور الجديدة' : 'New password'}</label>
+              <Input type="password" value={newPin} onChange={(e) => setNewPin(e.target.value)} placeholder="••••••••" />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-on-surface-variant">{tProfile('confirmNewPin')}</label>
-              <Input type="password" maxLength={4} value={confirmPin} onChange={(e) => setConfirmPin(e.target.value)} placeholder="••••" />
+              <label className="text-xs font-bold text-on-surface-variant">{isAr ? 'تأكيد كلمة المرور' : 'Confirm new password'}</label>
+              <Input type="password" value={confirmPin} onChange={(e) => setConfirmPin(e.target.value)} placeholder="••••••••" />
             </div>
-            <Button variant="secondary" size="sm" type="submit">{tProfile('changePinBtn')}</Button>
+            <Button variant="secondary" size="sm" type="submit">{isAr ? 'تغيير كلمة المرور' : 'Change password'}</Button>
           </form>
         </CardContent>
       </Card>

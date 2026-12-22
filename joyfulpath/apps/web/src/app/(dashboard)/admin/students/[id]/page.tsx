@@ -2,23 +2,31 @@
 
 import { use } from 'react';
 import Link from 'next/link';
-import { Card, CardContent, CardHeader, CardTitle, Button } from '@/components/ui';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui';
+import { useApiData } from '@/hooks/useApiData';
+
+const STATUS_AR: Record<string, string> = { present: 'حاضر', late: 'متأخر', absent: 'غائب', excused: 'بعذر' };
 
 export default function StudentProfile({ params }: { params: Promise<{ id: string }> }) {
-  const resolvedParams = use(params);
-  
-  // Mock data for student
-  const student = {
-    id: resolvedParams.id,
-    name: 'Jonathan Amir',
-    username: 'jonathan_amir',
-    class: 'الصف الخامس',
-    parent: 'أمير بطرس',
-    parentPhone: '0123456789',
-    attendance: '85%',
-    totalXp: 450,
-    totalPoints: 90,
-  };
+  const { id } = use(params);
+  const att = useApiData<any>(`/parent/attendance?child=${encodeURIComponent(id)}`);
+  const rep = useApiData<any>(`/parent/reports?child=${encodeURIComponent(id)}`);
+
+  const profile = att.data?.profile;
+  const summary = att.data?.summary;
+  const error = att.error || rep.error;
+
+  if (att.loading && !profile) {
+    return <div className="p-8 text-center text-on-surface-variant font-bold">جارٍ التحميل…</div>;
+  }
+  if (error || !profile) {
+    return <div className="p-8 text-center text-error font-bold">{error || 'لم يتم العثور على الطالب'}</div>;
+  }
+
+  const parents = [profile.family?.father, profile.family?.mother].filter(Boolean);
+  const progress: any[] = rep.data?.progress ?? [];
+  const quizzes: any[] = rep.data?.quizzes ?? [];
+  const recent: any[] = (att.data?.attendance ?? []).slice(0, 10);
 
   return (
     <div className="space-y-6 animate-[slide-up_0.4s_ease-out]">
@@ -30,64 +38,97 @@ export default function StudentProfile({ params }: { params: Promise<{ id: strin
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Profile Summary */}
         <Card className="col-span-1 border-secondary/20 shadow-sm bg-surface-container-lowest">
           <CardContent className="p-6 flex flex-col items-center text-center space-y-4">
             <div className="w-24 h-24 rounded-full bg-primary/10 text-primary flex items-center justify-center text-4xl font-bold border-4 border-primary/20">
-              {student.name.charAt(0)}
+              {(profile.displayName || '?').charAt(0)}
             </div>
             <div>
-              <h2 className="text-xl font-black">{student.name}</h2>
-              <p className="text-sm text-on-surface-variant">@{student.username}</p>
-              <span className="inline-block mt-2 px-3 py-1 bg-surface-container-highest rounded-full text-xs font-bold text-on-surface-variant">
-                {student.class}
-              </span>
+              <h2 className="text-xl font-black">{profile.displayName}</h2>
+              <p className="text-sm text-on-surface-variant">@{profile.username}</p>
+              {profile.classes?.map((c: any) => (
+                <span key={c.id} className="inline-block mt-2 mx-1 px-3 py-1 bg-surface-container-highest rounded-full text-xs font-bold text-on-surface-variant">
+                  {c.name}
+                </span>
+              ))}
             </div>
             <div className="w-full pt-4 border-t border-outline-variant/30 space-y-3 text-sm">
-              <div className="flex justify-between">
-                <span className="text-on-surface-variant">ولي الأمر:</span>
-                <span className="font-bold">{student.parent}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-on-surface-variant">رقم التواصل:</span>
-                <span className="font-bold dir-ltr">{student.parentPhone}</span>
-              </div>
+              {parents.length === 0 && <p className="text-on-surface-variant">لا يوجد ولي أمر مرتبط</p>}
+              {parents.map((p: any) => (
+                <div key={p.id} className="flex justify-between gap-2">
+                  <span className="font-bold">{p.displayName}</span>
+                  {p.phone ? (
+                    <a href={`tel:${p.phone}`} className="font-bold text-primary" dir="ltr">{p.phone}</a>
+                  ) : (
+                    <span className="text-on-surface-variant">—</span>
+                  )}
+                </div>
+              ))}
             </div>
-            <Button variant="primary" fullWidth className="mt-4">
-              مراسلة ولي الأمر
-            </Button>
           </CardContent>
         </Card>
 
-        {/* Stats & Details */}
         <div className="col-span-1 md:col-span-2 space-y-6">
           <div className="grid grid-cols-3 gap-4">
             <Card className="bg-surface-container-lowest border-outline-variant/50">
               <CardContent className="p-4 text-center">
-                <p className="text-xs font-bold text-on-surface-variant mb-1">الغياب/الحضور</p>
-                <p className="text-2xl font-black text-green-600">{student.attendance}</p>
+                <p className="text-xs font-bold text-on-surface-variant mb-1">الحضور</p>
+                <p className="text-2xl font-black text-green-600">{summary?.attendanceRate ?? 0}%</p>
               </CardContent>
             </Card>
             <Card className="bg-surface-container-lowest border-outline-variant/50">
               <CardContent className="p-4 text-center">
                 <p className="text-xs font-bold text-on-surface-variant mb-1">XP</p>
-                <p className="text-2xl font-black text-primary">{student.totalXp}</p>
+                <p className="text-2xl font-black text-primary">{profile.totalXp}</p>
               </CardContent>
             </Card>
             <Card className="bg-surface-container-lowest border-outline-variant/50">
               <CardContent className="p-4 text-center">
                 <p className="text-xs font-bold text-on-surface-variant mb-1">النقاط</p>
-                <p className="text-2xl font-black text-secondary">{student.totalPoints}</p>
+                <p className="text-2xl font-black text-secondary">{profile.totalPoints}</p>
               </CardContent>
             </Card>
           </div>
 
-          <Card className="border-secondary/20 shadow-sm bg-surface-container-lowest h-64 flex items-center justify-center">
-            <div className="text-center text-on-surface-variant">
-              <span className="material-symbols-outlined text-[48px] mb-2 opacity-50">analytics</span>
-              <p className="font-bold">سيتم عرض المخططات البيانية وسجل الحضور هنا</p>
-            </div>
+          <Card className="border-secondary/20 shadow-sm bg-surface-container-lowest">
+            <CardHeader><CardTitle className="text-base">آخر الحضور</CardTitle></CardHeader>
+            <CardContent className="pt-0 space-y-2 text-sm">
+              {recent.length === 0 && <p className="text-on-surface-variant">لا يوجد سجل حضور بعد</p>}
+              {recent.map((r) => (
+                <div key={r.id} className="flex justify-between">
+                  <span dir="ltr">{r.date}</span>
+                  <span className="font-bold">{STATUS_AR[r.status] || r.status}{r.className ? ` · ${r.className}` : ''}</span>
+                </div>
+              ))}
+            </CardContent>
           </Card>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <Card className="border-secondary/20 shadow-sm bg-surface-container-lowest">
+              <CardHeader><CardTitle className="text-base">الدروس</CardTitle></CardHeader>
+              <CardContent className="pt-0 space-y-2 text-sm">
+                {progress.length === 0 && <p className="text-on-surface-variant">لم يبدأ أي درس بعد</p>}
+                {progress.slice(0, 8).map((p) => (
+                  <div key={p.id} className="flex justify-between gap-2">
+                    <span className="truncate">{p.lessons.title}</span>
+                    <span className="font-bold">{p.progress_pct}%</span>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+            <Card className="border-secondary/20 shadow-sm bg-surface-container-lowest">
+              <CardHeader><CardTitle className="text-base">الاختبارات</CardTitle></CardHeader>
+              <CardContent className="pt-0 space-y-2 text-sm">
+                {quizzes.length === 0 && <p className="text-on-surface-variant">لا توجد محاولات بعد</p>}
+                {quizzes.slice(0, 8).map((q) => (
+                  <div key={q.id} className="flex justify-between gap-2">
+                    <span className="truncate">{q.quizzes.title}</span>
+                    <span className={`font-bold ${q.passed ? 'text-green-600' : 'text-error'}`}>{Math.round(q.percentage)}%</span>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          </div>
         </div>
       </div>
     </div>

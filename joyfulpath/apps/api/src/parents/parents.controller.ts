@@ -23,6 +23,21 @@ export class ParentsController {
     return this.parents.attendance(child, req.user);
   }
 
+  @Get('grades')
+  grades(@Query('child') child: string, @Request() req: Req) {
+    return this.parents.grades(child, req.user);
+  }
+
+  @Get('rewards')
+  rewards(@Query('child') child: string, @Request() req: Req) {
+    return this.parents.rewards(child, req.user);
+  }
+
+  @Get('reading')
+  reading(@Query('child') child: string, @Request() req: Req) {
+    return this.parents.reading(child, req.user);
+  }
+
   @Get('reports')
   reports(@Query('child') child: string, @Request() req: Req) {
     return this.parents.reports(child, req.user);
