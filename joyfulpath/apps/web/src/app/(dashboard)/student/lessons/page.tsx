@@ -8,6 +8,7 @@ import { useNotificationStore } from '@/stores/notifications.store';
 
 interface LessonAttachment {
   name: string;
+  url: string;
   type: 'pdf' | 'image' | 'audio' | 'video';
   size: string;
 }
@@ -32,95 +33,6 @@ interface Lesson {
   attachments: LessonAttachment[];
 }
 
-const MOCK_LESSONS: Lesson[] = [
-  {
-    id: '1',
-    titleEn: 'Lesson 1: The Story of Creation',
-    titleAr: 'الدرس ١: قصة الخلق',
-    categoryEn: 'Genesis',
-    categoryAr: 'التكوين',
-    status: 'completed',
-    xp: 50,
-    points: 10,
-    verseEn: '"In the beginning, God created the heavens and the earth." — Genesis 1:1',
-    verseAr: '«فِي الْبَدْءِ خَلَقَ اللهُ السَّمَاوَاتِ وَالأَرْضَ.» — تكوين ١:١',
-    contentEn: 'God created the light, sky, land, plants, sun, moon, stars, sea creatures, birds, land animals, and finally human beings in His own image over six days, and rested on the seventh.',
-    contentAr: 'خلق الله النور، الجلد، الأرض، النباتات، الشمس والقمر والنجوم، حيوانات البحر والطيور، وحيوانات البرية، وأخيراً خلق الإنسان على صورته ومثاله في ستة أيام، واستراح في اليوم السابع.',
-    levelRequired: 1,
-    duration: '25 min',
-    objectives: ['Understand the 7 days of creation', 'Memorize Genesis 1:1', 'Identify God as Creator of all things'],
-    objectivesAr: ['فهم أيام الخلق السبعة', 'حفظ آية تكوين ١:١', 'التعرف على الله كخالق لكل شيء'],
-    attachments: [
-      { name: 'Creation_Days_Worksheet.pdf', type: 'pdf', size: '1.2 MB' },
-      { name: 'Creation_Illustration.png', type: 'image', size: '820 KB' },
-    ],
-  },
-  {
-    id: '2',
-    titleEn: "Lesson 2: Noah's Ark & The Rainbow Promise",
-    titleAr: 'الدرس ٢: فلك نوح وعهد قوس قزح',
-    categoryEn: 'Genesis',
-    categoryAr: 'التكوين',
-    status: 'in-progress',
-    xp: 50,
-    points: 10,
-    verseEn: '"I have set my rainbow in the clouds, and it will be the sign of the covenant..." — Genesis 9:13',
-    verseAr: '«وَضَعْتُ قَوْسِي فِي السَّحَابِ فَتَكُونُ عَلاَمَةَ مِيثَاقٍ...» — تكوين ٩:١٣',
-    contentEn: 'Noah was a righteous man. God told him to build an ark to save his family and pairs of every animal from a great flood. Afterward, God placed a rainbow in the sky as a promise to never flood the earth again.',
-    contentAr: 'كان نوح رجلاً باراً. أمره الله ببناء فلك لخلاص عائلته وزوجين من كل نوع من الحيوانات من الطوفان العظيم. بعد ذلك، وضع الله قوس قزح في السماء كعلامة عهد بأنه لن يغرق الأرض بطوفان مرة أخرى.',
-    levelRequired: 1,
-    duration: '30 min',
-    objectives: ['Learn about Noah\'s obedience to God', 'Understand the covenant of the rainbow', 'Know that God keeps His promises'],
-    objectivesAr: ['التعرف على طاعة نوح لله', 'فهم عهد قوس قزح', 'معرفة أن الله يحفظ وعوده'],
-    attachments: [
-      { name: 'Noahs_Ark_Coloring.pdf', type: 'pdf', size: '950 KB' },
-      { name: 'Rainbow_Promise_Audio.mp3', type: 'audio', size: '2.1 MB' },
-    ],
-  },
-  {
-    id: '3',
-    titleEn: "Lesson 3: David and Goliath's Mighty Battle",
-    titleAr: 'الدرس ٣: داود وجليات والمعركة العظيمة',
-    categoryEn: 'Kingdoms',
-    categoryAr: 'الملوك',
-    status: 'not-started',
-    xp: 50,
-    points: 10,
-    verseEn: '"The Lord does not save with sword and spear; for the battle is the Lord\'s..." — 1 Samuel 17:47',
-    verseAr: '«لأَنَّ الْحَرْبَ لِلَّهِ وَهُوَ يَدْفَعُكُمْ لِيَدِنَا.» — صموئيل الأول ١٧:٤٧',
-    contentEn: 'A young shepherd boy named David defeats the giant Philistine warrior Goliath with only a sling, five smooth stones, and faith in God, proving that God is stronger than any army.',
-    contentAr: 'فتى راعٍ صغير يدعى داود يهزم العملاق الفلسطيني جليات بمقلاع وخمسة حجارة ملساء وإيمان عظيم بالله، ليثبت أن الله أقوى من أي جيش.',
-    levelRequired: 2,
-    duration: '35 min',
-    objectives: ['Learn about faith and courage', 'Understand that God fights for His people', 'Memorize 1 Samuel 17:47'],
-    objectivesAr: ['التعلم عن الإيمان والشجاعة', 'فهم أن الله يحارب عن شعبه', 'حفظ آية صموئيل الأول ١٧:٤٧'],
-    attachments: [
-      { name: 'David_Goliath_Story_Map.pdf', type: 'pdf', size: '1.5 MB' },
-    ],
-  },
-  {
-    id: '4',
-    titleEn: 'Lesson 4: The Birth of Jesus Christ',
-    titleAr: 'الدرس ٤: ميلاد يسوع المسيح',
-    categoryEn: 'Gospel',
-    categoryAr: 'الإنجيل',
-    status: 'locked',
-    xp: 50,
-    points: 10,
-    verseEn: '"For to us a child is born, to us a son is given..." — Isaiah 9:6',
-    verseAr: '«لأَنَّهُ يُولَدُ لَنَا وَلَدٌ وَنُعْطَى ابْنًا...» — إشعياء ٩:٦',
-    contentEn: 'Jesus was born in Bethlehem to Mary. Angels announced His birth to shepherds in the fields, and a bright star guided wise men to bring gifts to the savior of the world.',
-    contentAr: 'ولد يسوع في بيت لحم من مريم العذراء. أعلنت الملائكة ميلاده للرعاة في الحقول، وأرشد نجم ساطع المجوس ليقدموا له الهدايا مخلصاً للعالم.',
-    levelRequired: 3,
-    duration: '40 min',
-    objectives: ['Learn about the prophecy of Jesus\' birth', 'Understand the significance of Bethlehem', 'Know about the wise men and shepherds'],
-    objectivesAr: ['التعرف على نبوة ميلاد يسوع', 'فهم أهمية بيت لحم', 'معرفة قصة المجوس والرعاة'],
-    attachments: [
-      { name: 'Nativity_Scene_Activity.pdf', type: 'pdf', size: '2.3 MB' },
-      { name: 'Christmas_Hymn.mp3', type: 'audio', size: '3.5 MB' },
-    ],
-  },
-];
 
 const FILE_ICONS: Record<string, { icon: string; color: string }> = {
   pdf: { icon: 'picture_as_pdf', color: 'text-red-500 bg-red-50' },
@@ -161,6 +73,7 @@ export default function StudentLessons() {
         const mappedLessons: Lesson[] = lessonsData.map((l: any) => {
           const lessonAtts = (l.attachments || [])?.map((a: any) => ({
             name: a.fileName,
+            url: a.fileUrl,
             type: a.fileType as any,
             size: `${Math.round(a.fileSize / 1024)} KB`,
           }));
@@ -170,7 +83,8 @@ export default function StudentLessons() {
             titleAr: l.title,
             categoryEn: l.category || 'General',
             categoryAr: l.category || 'عام',
-            status: l.progress && l.progress.length > 0 ? l.progress[0].status : 'not-started', // simplified
+            // API statuses use underscores (in_progress); this page uses dashes.
+            status: (l.progress && l.progress.length > 0 ? String(l.progress[0].status) : 'not_started').replace('_', '-') as Lesson['status'],
             xp: l.xpReward || 50,
             points: l.pointsReward || 10,
             verseEn: (l.bibleReferences && l.bibleReferences !== '[]' && l.bibleReferences !== '""') ? l.bibleReferences : '',
@@ -178,9 +92,9 @@ export default function StudentLessons() {
             contentEn: l.content || '',
             contentAr: l.content || '',
             levelRequired: 1,
-            duration: '30 min',
-            objectives: ['Learn the lesson'],
-            objectivesAr: ['تعلم الدرس'],
+            duration: '',
+            objectives: [],
+            objectivesAr: [],
             attachments: lessonAtts,
           };
         });
@@ -236,12 +150,14 @@ export default function StudentLessons() {
     }
   };
 
-  const handleDownload = (fileName: string) => {
-    setDownloadingFile(fileName);
-    setTimeout(() => {
-      setDownloadingFile(null);
-      addToast(isAr ? `تم تنزيل الملف: ${fileName}` : `Downloaded: ${fileName}`, 'success');
-    }, 1200);
+  const handleDownload = (file: LessonAttachment) => {
+    if (!file.url) {
+      addToast(isAr ? 'هذا الملف غير متاح' : 'This file is not available', 'error');
+      return;
+    }
+    setDownloadingFile(file.name);
+    window.open(file.url, '_blank', 'noopener,noreferrer');
+    setTimeout(() => setDownloadingFile(null), 800);
   };
 
   return (
@@ -322,10 +238,12 @@ export default function StudentLessons() {
 
                 {/* Duration & Attachments info */}
                 <div className="flex items-center gap-4 text-[11px] font-bold text-on-surface-variant/80">
-                  <span className="flex items-center gap-1">
-                    <span className="material-symbols-outlined text-[14px]">schedule</span>
-                    {lesson.duration}
-                  </span>
+                  {lesson.duration && (
+                    <span className="flex items-center gap-1">
+                      <span className="material-symbols-outlined text-[14px]">schedule</span>
+                      {lesson.duration}
+                    </span>
+                  )}
                   {lesson.attachments.length > 0 && (
                     <span className="flex items-center gap-1">
                       <span className="material-symbols-outlined text-[14px]">attach_file</span>
@@ -390,10 +308,12 @@ export default function StudentLessons() {
 
             {/* Duration & Level */}
             <div className="flex items-center gap-4 text-xs font-bold">
-              <span className="flex items-center gap-1.5 text-on-surface-variant bg-surface-container px-3 py-1.5 rounded-full">
-                <span className="material-symbols-outlined text-[14px]">schedule</span>
-                {selectedLesson.duration}
-              </span>
+              {selectedLesson.duration && (
+                <span className="flex items-center gap-1.5 text-on-surface-variant bg-surface-container px-3 py-1.5 rounded-full">
+                  <span className="material-symbols-outlined text-[14px]">schedule</span>
+                  {selectedLesson.duration}
+                </span>
+              )}
               <span className="flex items-center gap-1.5 text-on-surface-variant bg-surface-container px-3 py-1.5 rounded-full">
                 <span className="material-symbols-outlined text-[14px]">signal_cellular_alt</span>
                 {tLessons('reqLevelLabel', { level: selectedLesson.levelRequired })}
@@ -401,6 +321,7 @@ export default function StudentLessons() {
             </div>
 
             {/* Lesson Objectives */}
+            {(isAr ? selectedLesson.objectivesAr : selectedLesson.objectives).length > 0 && (
             <div className="space-y-2">
               <h4 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
                 {isAr ? 'أهداف الدرس' : 'Lesson Objectives'}
@@ -416,6 +337,7 @@ export default function StudentLessons() {
                 ))}
               </ul>
             </div>
+            )}
 
             {/* Content */}
             <div className="space-y-2">
@@ -453,7 +375,7 @@ export default function StudentLessons() {
                           </div>
                         </div>
                         <button
-                          onClick={(e) => { e.stopPropagation(); handleDownload(file.name); }}
+                          onClick={(e) => { e.stopPropagation(); handleDownload(file); }}
                           disabled={isDownloading}
                           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs font-bold hover:bg-primary/20 transition-colors duration-150 disabled:opacity-50"
                         >

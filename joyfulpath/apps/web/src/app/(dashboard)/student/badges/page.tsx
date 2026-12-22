@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useApiData } from '@/hooks/useApiData';
 import { useTranslations, useLocale } from 'next-intl';
 import { Card, CardContent, CardTitle, CardDescription, Modal, Button } from '@/components/ui';
 
@@ -16,71 +17,29 @@ interface Badge {
   color: string;
 }
 
-const MOCK_BADGES: Badge[] = [
-  {
-    id: 'b1',
-    nameEn: 'Attendance Starter',
-    nameAr: 'مستكشف البداية',
-    descriptionEn: 'Attend your very first Sunday School class.',
-    descriptionAr: 'حضور أول حصة لك في مدارس الأحد.',
-    unlocked: true,
-    unlockedAt: '2026-06-10',
-    icon: 'event_available',
-    color: 'bg-green-100 text-green-600 border-green-200',
-  },
-  {
-    id: 'b2',
-    nameEn: 'Quiz Champion',
-    nameAr: 'بطل الاختبارات',
-    descriptionEn: 'Score 100% correct answers on any quiz.',
-    descriptionAr: 'الحصول على درجة ١٠٠٪ في أي اختبار.',
-    unlocked: true,
-    unlockedAt: '2026-06-15',
-    icon: 'quiz',
-    color: 'bg-yellow-100 text-yellow-600 border-yellow-200',
-  },
-  {
-    id: 'b3',
-    nameEn: 'Verse Master',
-    nameAr: 'حافظ الآيات',
-    descriptionEn: 'Memorize and successfully submit 5 scripture verses.',
-    descriptionAr: 'حفظ وتسميع ٥ آيات من الكتاب المقدس بنجاح.',
-    unlocked: true,
-    unlockedAt: '2026-06-20',
-    icon: 'menu_book',
-    color: 'bg-blue-100 text-blue-600 border-blue-200',
-  },
-  {
-    id: 'b4',
-    nameEn: 'Lesson Explorer',
-    nameAr: 'مكتشف الدروس',
-    descriptionEn: 'Complete 5 active learning lessons.',
-    descriptionAr: 'إكمال ٥ دروس تعليمية نشطة.',
-    unlocked: false,
-    icon: 'travel_explore',
-    color: 'bg-slate-100 text-slate-400 border-slate-200',
-  },
-  {
-    id: 'b5',
-    nameEn: 'Top Ranker',
-    nameAr: 'أبطال الصدارة',
-    descriptionEn: 'Reach the top 3 on the leaderboard.',
-    descriptionAr: 'الوصول إلى المراكز الثلاثة الأولى في قائمة المتصدرين.',
-    unlocked: false,
-    icon: 'leaderboard',
-    color: 'bg-slate-100 text-slate-400 border-slate-200',
-  },
-  {
-    id: 'b6',
-    nameEn: 'Heavenly Star',
-    nameAr: 'النجم السماوي',
-    descriptionEn: 'Reach Level 15 (Heavenly Star status).',
-    descriptionAr: 'الوصول إلى المستوى ١٥ (رتبة النجم السماوي).',
-    unlocked: false,
-    icon: 'grade',
-    color: 'bg-slate-100 text-slate-400 border-slate-200',
-  },
-];
+// Icon and colour per badge category; badges themselves come from the API.
+const CATEGORY_STYLE: Record<string, { icon: string; color: string }> = {
+  progress: { icon: 'trending_up', color: 'bg-purple-100 text-purple-600 border-purple-200' },
+  learning: { icon: 'menu_book', color: 'bg-blue-100 text-blue-600 border-blue-200' },
+  attendance: { icon: 'event_available', color: 'bg-green-100 text-green-600 border-green-200' },
+  streak: { icon: 'local_fire_department', color: 'bg-orange-100 text-orange-600 border-orange-200' },
+};
+const DEFAULT_STYLE = { icon: 'military_tech', color: 'bg-yellow-100 text-yellow-600 border-yellow-200' };
+
+function toBadge(b: any): Badge {
+  const style = CATEGORY_STYLE[b.category] || DEFAULT_STYLE;
+  return {
+    id: b.id,
+    nameEn: b.name,
+    nameAr: b.nameAr || b.name,
+    descriptionEn: b.description || '',
+    descriptionAr: b.descriptionAr || b.description || '',
+    unlocked: !!b.earned,
+    unlockedAt: b.earnedAt ? String(b.earnedAt).slice(0, 10) : undefined,
+    icon: style.icon,
+    color: style.color,
+  };
+}
 
 export default function StudentBadges() {
   const tNav = useTranslations('nav');
@@ -91,7 +50,9 @@ export default function StudentBadges() {
   const isAr = locale === 'ar';
   const [selectedBadge, setSelectedBadge] = useState<Badge | null>(null);
 
-  const unlockedCount = MOCK_BADGES?.filter((b) => b.unlocked).length;
+  const { data, loading } = useApiData<any[]>('/me/badges');
+  const badges = (data ?? []).map(toBadge);
+  const unlockedCount = badges.filter((b) => b.unlocked).length;
 
   return (
     <div className="space-y-6 animate-[slide-up_0.4s_ease-out]">
@@ -101,7 +62,7 @@ export default function StudentBadges() {
             {tNav('badges')}
           </h1>
           <span className="text-xs font-black bg-secondary/10 text-secondary px-3 py-1.5 rounded-full border border-secondary/20">
-            {unlockedCount} / {MOCK_BADGES.length} {tNav('badges')}
+            {unlockedCount} / {badges.length} {tNav('badges')}
           </span>
         </div>
         <p className="text-on-surface-variant text-sm md:text-base max-w-2xl">
@@ -111,7 +72,10 @@ export default function StudentBadges() {
 
       {/* Grid of Badges */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-6">
-        {MOCK_BADGES?.map((badge) => {
+        {!loading && badges.length === 0 && (
+          <p className="col-span-full text-sm text-on-surface-variant">{isAr ? 'لا توجد شارات بعد.' : 'No badges yet.'}</p>
+        )}
+        {badges.map((badge) => {
           const name = isAr ? badge.nameAr : badge.nameEn;
           const description = isAr ? badge.descriptionAr : badge.descriptionEn;
 

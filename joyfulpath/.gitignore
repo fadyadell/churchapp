@@ -42,3 +42,4 @@ cookies.txt
 *.db
 *.db-journal
 *.sqlite
+dump.rdb
