@@ -16,7 +16,7 @@ import { Roles } from '../auth/roles.decorator';
 export class GamesController {
   constructor(private readonly gamesService: GamesService) {}
 
-  @Roles('admin', 'instructor', 'priest')
+  @Roles('admin', 'instructor', 'priest', 'student')
   @Post('start')
   startSession(
     @Request()
@@ -26,7 +26,7 @@ export class GamesController {
     return this.gamesService.startSession(req.user.userId, gameType);
   }
 
-  @Roles('admin', 'instructor', 'priest')
+  @Roles('admin', 'instructor', 'priest', 'student')
   @Post(':sessionId/progress')
   updateProgress(
     @Request()
@@ -43,7 +43,7 @@ export class GamesController {
     );
   }
 
-  @Roles('admin', 'instructor', 'priest')
+  @Roles('admin', 'instructor', 'priest', 'student')
   @Post(':sessionId/end')
   endSession(
     @Request()
