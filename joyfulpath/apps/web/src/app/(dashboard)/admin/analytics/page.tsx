@@ -25,7 +25,7 @@ export default function AdminAnalytics() {
  const ATTENDANCE_TREND: { week: string; value: number }[] = data?.attendanceTrend ?? [];
  const WEEKLY_ACTIVE: { label: string; value: number }[] = data?.weeklyActive ?? [];
  const XP_DISTRIBUTION: { bracket: string; count: number; color: string }[] = data?.xpDistribution ?? [];
- const TOP_STUDENTS = (data?.topStudents ?? []).map((st: any, i: number) => ({ ...st, avatar: AVATARS[i] || '⭐' }));
+ const TOP_STUDENTS: any[] = (data?.topStudents ?? []).map((st: any, i: number) => ({ ...st, avatar: AVATARS[i] || "⭐" }));
  const RETENTION_FUNNEL: { stage: string; stageAr: string; count: number; pct: number }[] = data?.retentionFunnel ?? [];
  const CLASS_PERFORMANCE: { name: string; value: number }[] = data?.classPerformance ?? [];
  const ENGAGEMENT_HEATMAP: number[][] = data?.heatmap ?? [];
