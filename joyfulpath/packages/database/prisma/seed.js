@@ -1,3 +1,4 @@
+require('./demo-guard').assertDemoSeedAllowed('prisma/seed.js');
 const { PrismaClient } = require('@prisma/client');
 const bcrypt = require('bcryptjs');
 

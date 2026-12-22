@@ -1,3 +1,5 @@
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+require('./demo-guard').assertDemoSeedAllowed('prisma/seed.ts');
 import { PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 
