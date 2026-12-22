@@ -16,6 +16,15 @@ import { Roles } from '../auth/roles.decorator';
 export class GamesController {
   constructor(private readonly gamesService: GamesService) {}
 
+  @Post('complete')
+  complete(
+    @Request() req: { user: { userId: string } },
+    @Body('gameType') gameType: string,
+    @Body('score') score?: number,
+  ) {
+    return this.gamesService.complete(req.user.userId, gameType, score);
+  }
+
   @Roles('admin', 'instructor', 'priest')
   @Post('start')
   startSession(
