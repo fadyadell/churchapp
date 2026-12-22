@@ -98,3 +98,28 @@ If a deployment fails:
 - **Dynamic Server Usage Error (Next.js):** Ensure cookies/headers are accessed inside server components properly.
 - **Prisma Client not found:** Ensure `npx prisma generate` was run before building the API.
 - **Unauthorized (401) on API calls:** Check if the JWT secret in `apps/api` matches the one used by `apps/web`.
+
+## 14. Mobile App (apps/mobile)
+
+The Expo app talks to the same API as the website. Its address is set per build:
+
+- `EXPO_PUBLIC_API_URL`: the API's address, for example `https://api.your-domain.org` (`/api` is added if missing). Set it in `apps/mobile/.env` for local runs or in the `env` block of each profile in `apps/mobile/eas.json` for builds. The `preview` and `production` profiles hold a placeholder that must be replaced before building.
+- With nothing set, a development build uses `http://10.0.2.2:3001/api` on the Android emulator and `http://localhost:3001/api` on the iOS simulator. On a real phone, use the computer's LAN address (for example `http://192.168.1.20:3001`) and make sure `CORS_ORIGINS` is not blocking it (the app sends no Origin header, so CORS normally does not apply).
+
+App identity is in `apps/mobile/app.json`: name JoyfulPath, slug `joyfulpath`, bundle id and package `org.joyfulpath.app`. Change the ids before the first store upload if you want different ones; they can't change after release.
+
+Build with EAS (needs an Expo account and, for stores, Apple and Google developer accounts):
+
+```
+cd apps/mobile
+npx eas build --profile preview --platform android   # installable APK for testing
+npx eas build --profile production --platform all    # store builds
+```
+
+Checks that run without a phone:
+
+```
+cd apps/mobile && npx tsc --noEmit
+cd apps/mobile && EXPO_PUBLIC_API_URL=https://api.example.org npx expo export --platform android
+API=http://localhost:3001/api node apps/api/test/mobile.e2e.mjs   # dev API with the demo seed only
+```
