@@ -7,6 +7,8 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { AnalyticsService } from './analytics.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { supervision } from '../mobile/mobile-views';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -14,7 +16,17 @@ import { Roles } from '../auth/roles.decorator';
 @Controller('analytics')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class AnalyticsController {
-  constructor(private readonly analyticsService: AnalyticsService) {}
+  constructor(
+    private readonly analyticsService: AnalyticsService,
+    private readonly prisma: PrismaService,
+  ) {}
+
+  /** Figures per class and per instructor for supervisors. */
+  @Roles('admin', 'priest')
+  @Get('supervision')
+  supervision() {
+    return supervision(this.prisma);
+  }
 
   @Roles('admin', 'priest', 'instructor')
   @Get()

@@ -8,6 +8,8 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { AttendanceService } from './attendance.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { myAttendance } from '../mobile/mobile-views';
 import { QrGenerateDto, QrScanDto, StaffScanDto } from './dto/qr.dto';
 import { ManualAttendanceDto } from './dto/manual-attendance.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -17,7 +19,16 @@ import { Roles } from '../auth/roles.decorator';
 @Controller('attendance')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class AttendanceController {
-  constructor(private readonly attendanceService: AttendanceService) {}
+  constructor(
+    private readonly attendanceService: AttendanceService,
+    private readonly prisma: PrismaService,
+  ) {}
+
+  /** The signed-in user's own attendance history and rate. */
+  @Get('me')
+  me(@Request() req: { user: { userId: string } }) {
+    return myAttendance(this.prisma, req.user.userId);
+  }
 
   @Roles('admin', 'instructor', 'priest')
   @Post('qr/generate')

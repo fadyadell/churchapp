@@ -11,6 +11,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { GamificationService } from './gamification.service';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/roles.decorator';
+import { gamificationMe, myClassLeaderboard } from '../mobile/mobile-views';
 
 @Controller('gamification')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -19,6 +20,18 @@ export class GamificationController {
     private prisma: PrismaService,
     private gamificationService: GamificationService,
   ) {}
+
+  /** The signed-in user's XP, level, streak, stats and achievements. */
+  @Get('me')
+  me(@Request() req: { user: { userId: string } }) {
+    return gamificationMe(this.prisma, req.user.userId);
+  }
+
+  /** The students of the signed-in user's class, ranked by XP. */
+  @Get('leaderboard/mine')
+  myLeaderboard(@Request() req: { user: { userId: string } }) {
+    return myClassLeaderboard(this.prisma, req.user.userId);
+  }
 
   @Get('leaderboard/global/:type')
   async getGlobalLeaderboard(@Param('type') type: 'xp' | 'points' | 'streak') {

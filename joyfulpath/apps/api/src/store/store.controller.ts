@@ -11,6 +11,8 @@ import {
   Res,
 } from '@nestjs/common';
 import { StoreService } from './store.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { myRedemptions } from '../mobile/mobile-views';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -18,7 +20,10 @@ import { Roles } from '../auth/roles.decorator';
 @Controller('store')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class StoreController {
-  constructor(private readonly storeService: StoreService) {}
+  constructor(
+    private readonly storeService: StoreService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   @Get('rewards')
   getRewards() {
@@ -35,6 +40,12 @@ export class StoreController {
     // If instructor is doing it, they would need a studentId payload, but currently it's hardcoded to req.user.userId.
     // This implies only the logged-in user can redeem for themselves.
     return this.storeService.redeemReward(id, req.user.userId);
+  }
+
+  /** The signed-in user's own reward requests. */
+  @Get('redemptions/mine')
+  myRedemptions(@Request() req: { user: { userId: string } }) {
+    return myRedemptions(this.prisma, req.user.userId);
   }
 
   @Get('redemptions/pending')
