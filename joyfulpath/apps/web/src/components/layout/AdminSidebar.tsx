@@ -16,5 +16,5 @@ const ADMIN_NAV = [
 ];
 
 export function AdminSidebar() {
-  return <SidebarShell items={ADMIN_NAV} roleLabel="مسؤول الخدمة" />;
+  return <SidebarShell items={ADMIN_NAV} role="admin" />;
 }

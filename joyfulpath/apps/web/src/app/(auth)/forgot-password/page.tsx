@@ -1,15 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { useTranslations, useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { Button, Input, Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui';
-import { useNotificationStore } from '@/stores/notifications.store';
 import Link from 'next/link';
 
 export default function ForgotPasswordPage() {
-  const tCommon = useTranslations('common');
-  const currentLocale = useLocale();
-  const addToast = useNotificationStore((state) => state.addToast);
+  const tPage = useTranslations('authPages');
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
   };
@@ -22,10 +19,10 @@ export default function ForgotPasswordPage() {
         
         <CardHeader className="text-center pt-8 pb-4">
           <CardTitle className="text-2xl font-extrabold tracking-tight text-on-surface">
-            {currentLocale === 'en' ? 'Forgot Password' : 'نسيت كلمة المرور'}
+            {tPage('forgot.title')}
           </CardTitle>
           <CardDescription className="text-sm font-medium text-on-surface-variant/80 mt-1.5">
-            {currentLocale === 'en' ? 'Enter your email to receive a password reset link' : 'أدخل بريدك الإلكتروني لتلقي رابط إعادة التعيين'}
+            {tPage('forgot.subtitle')}
           </CardDescription>
         </CardHeader>
 
@@ -33,9 +30,7 @@ export default function ForgotPasswordPage() {
           <div className="bg-surface-container rounded-xl p-6 text-on-surface">
             <span className="material-symbols-outlined text-4xl text-secondary mb-3">contact_support</span>
             <p className="text-sm font-semibold leading-relaxed">
-              {currentLocale === 'en' 
-                ? 'For security reasons, password resets are managed by the church administration. Please contact your Sunday School servant or the church office to reset your password.' 
-                : 'لأسباب أمنية، تتم إدارة إعادة تعيين كلمة المرور من قبل إدارة الكنيسة. يرجى الاتصال بخادم مدارس الأحد أو مكتب الكنيسة لإعادة تعيين كلمة المرور الخاصة بك.'}
+              {tPage('forgot.contactAdmin')}
             </p>
           </div>
 
@@ -45,7 +40,7 @@ export default function ForgotPasswordPage() {
               fullWidth
               size="lg"
             >
-              {currentLocale === 'en' ? 'Back to Sign In' : 'العودة لتسجيل الدخول'}
+              {tPage('forgot.backToSignIn')}
             </Button>
           </Link>
         </CardContent>

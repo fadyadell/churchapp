@@ -2,13 +2,13 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTranslations, useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { Button, Input, Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui';
 import { useNotificationStore } from '@/stores/notifications.store';
 
 export default function ChangePasswordPage() {
   const tCommon = useTranslations('common');
-  const currentLocale = useLocale();
+  const tPage = useTranslations('authPages');
   const router = useRouter();
   const addToast = useNotificationStore((state) => state.addToast);
 
@@ -19,11 +19,11 @@ export default function ChangePasswordPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (password.length < 8) {
-      addToast(currentLocale === 'en' ? 'Password must be at least 8 characters' : 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل', 'error');
+      addToast(tPage('password.minLength'), 'error');
       return;
     }
     if (password !== confirmPassword) {
-      addToast(currentLocale === 'en' ? "Passwords don't match" : 'كلمات المرور غير متطابقة', 'error');
+      addToast(tPage('password.mismatch'), 'error');
       return;
     }
 
@@ -37,19 +37,19 @@ export default function ChangePasswordPage() {
 
       if (!res.ok) {
         const errorData = await res.json();
-        throw new Error(errorData.message || 'Failed to update password');
+        throw new Error(errorData.message || tPage('password.updateFailed'));
       }
 
       // Set our cookie to bypass the first-login check
       document.cookie = 'HAS_CHANGED_PASSWORD=true; path=/; max-age=31536000';
 
-      addToast(currentLocale === 'en' ? 'Password successfully updated!' : 'تم تحديث كلمة المرور بنجاح!', 'success');
+      addToast(tPage('password.updated'), 'success');
       
       // Redirect to root, middleware will route to correct dashboard
       router.refresh();
       router.push('/');
     } catch (err: any) {
-      addToast(err.message || 'An error occurred', 'error');
+      addToast(err.message || tCommon('error'), 'error');
     } finally {
       setLoading(false);
     }
@@ -62,19 +62,17 @@ export default function ChangePasswordPage() {
         
         <CardHeader className="text-center pt-8 pb-4">
           <CardTitle className="text-2xl font-extrabold tracking-tight text-on-surface">
-            {currentLocale === 'en' ? 'Welcome!' : 'مرحباً!'}
+            {tPage('change.title')}
           </CardTitle>
           <CardDescription className="text-sm font-medium text-on-surface-variant/80 mt-1.5 px-4 text-error font-bold">
-            {currentLocale === 'en' 
-              ? 'For your security, you must change your temporary password to continue.' 
-              : 'لسلامتك، يجب عليك تغيير كلمة المرور المؤقتة الخاصة بك للمتابعة.'}
+            {tPage('change.subtitle')}
           </CardDescription>
         </CardHeader>
 
         <CardContent className="p-6 pt-4">
           <form onSubmit={handleSubmit} className="space-y-4">
             <Input
-              label={currentLocale === 'en' ? 'New Password' : 'كلمة المرور الجديدة'}
+              label={tPage('password.newPassword')}
               type="password"
               placeholder="••••••••"
               icon="lock"
@@ -86,7 +84,7 @@ export default function ChangePasswordPage() {
             />
 
             <Input
-              label={currentLocale === 'en' ? 'Confirm New Password' : 'تأكيد كلمة المرور الجديدة'}
+              label={tPage('password.confirmNewPassword')}
               type="password"
               placeholder="••••••••"
               icon="lock"
@@ -105,7 +103,7 @@ export default function ChangePasswordPage() {
               loading={loading}
               className="mt-6"
             >
-              {currentLocale === 'en' ? 'Update & Continue' : 'تحديث والمتابعة'}
+              {tPage('change.submit')}
             </Button>
           </form>
         </CardContent>

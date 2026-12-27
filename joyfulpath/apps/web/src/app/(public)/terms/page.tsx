@@ -1,10 +1,13 @@
-export default function TermsPage() {
- return (
- <div className="container mx-auto px-4 py-16 max-w-4xl">
- <h1 className="text-4xl font-black mb-8 text-primary">Terms of Service / شروط الخدمة</h1>
- <div className="prose max-w-none">
- <p>By using this service, you agree to our terms. (شروط الخدمة قيد التحديث وسيتم نشرها قريباً)</p>
- </div>
- </div>
- );
+import { getTranslations } from 'next-intl/server';
+
+export default async function TermsPage() {
+  const t = await getTranslations('publicPages.terms');
+  return (
+    <div className="container mx-auto px-4 py-16 max-w-4xl">
+      <h1 className="text-4xl font-black mb-8 text-primary">{t('title')}</h1>
+      <div className="prose max-w-none">
+        <p>{t('body')}</p>
+      </div>
+    </div>
+  );
 }

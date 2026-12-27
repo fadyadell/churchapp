@@ -10,6 +10,7 @@ import Link from 'next/link';
 export default function RegisterPage() {
   const t = useTranslations('auth');
   const tCommon = useTranslations('common');
+  const tPage = useTranslations('authPages');
   const currentLocale = useLocale();
   const router = useRouter();
   const addToast = useNotificationStore((state) => state.addToast);
@@ -36,7 +37,7 @@ export default function RegisterPage() {
     setLoading(true);
 
     if (password !== confirmPassword) {
-      addToast(currentLocale === 'en' ? 'Passwords do not match' : 'كلمات المرور غير متطابقة', 'error');
+      addToast(tPage('register.passwordsMismatch'), 'error');
       setLoading(false);
       return;
     }
@@ -60,12 +61,7 @@ export default function RegisterPage() {
         addToast(errorData.message || tCommon('error'), 'error');
       } else {
         // New accounts wait for an admin to approve them before they can sign in.
-        addToast(
-          currentLocale === 'en'
-            ? 'Account created. A servant will approve it soon, then you can sign in.'
-            : 'تم إنشاء الحساب. سيوافق عليه أحد الخدام قريباً ثم يمكنك تسجيل الدخول.',
-          'success',
-        );
+        addToast(tPage('register.created'), 'success');
         router.push('/login');
       }
     } catch (err: any) {
@@ -104,17 +100,15 @@ export default function RegisterPage() {
                 <path d="M12 2V22M7 7H17" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
             </div>
-            <span className="text-2xl font-black tracking-tight">{currentLocale === 'en' ? 'newsl w nwasl ll sama' : 'نوصل و نوصل للسماء'}</span>
+            <span className="text-2xl font-black tracking-tight">{tCommon('appName')}</span>
           </div>
 
           <div className="relative z-10 space-y-6 max-w-sm mt-12">
             <h2 className="text-4xl font-extrabold leading-tight">
-              {currentLocale === 'en' ? 'Start Your Journey Today' : 'ابدأ مسارك اليوم'}
+              {tPage('register.heroTitle')}
             </h2>
             <p className="text-primary-container-on font-medium text-lg opacity-90 leading-relaxed">
-              {currentLocale === 'en' 
-                ? 'Create an account to join the Sunday School classes, track your progress, and earn spiritual rewards.'
-                : 'أنشئ حساباً للانضمام لفصول مدارس الأحد، وتابع تقدمك، واحصل على مكافآت روحية.'}
+              {tPage('register.heroText')}
             </p>
           </div>
 
@@ -123,8 +117,8 @@ export default function RegisterPage() {
               <div className="flex gap-4">
                 <span className="material-symbols-outlined text-[36px] text-secondary">groups</span>
                 <div>
-                  <h4 className="font-extrabold text-sm">{currentLocale === 'en' ? 'Community of Faith' : 'مجتمع الإيمان'}</h4>
-                  <p className="text-xs opacity-80 mt-1 font-medium">{currentLocale === 'en' ? 'Grow together in Christ.' : 'ننمو معاً في المسيح.'}</p>
+                  <h4 className="font-extrabold text-sm">{tPage('register.communityTitle')}</h4>
+                  <p className="text-xs opacity-80 mt-1 font-medium">{tPage('register.communityText')}</p>
                 </div>
               </div>
             </div>
@@ -142,13 +136,13 @@ export default function RegisterPage() {
                 </svg>
               </div>
             </div>
-            <h1 className="text-3xl font-extrabold text-on-surface mb-2">{currentLocale === 'en' ? 'Create Account' : 'إنشاء حساب'}</h1>
+            <h1 className="text-3xl font-extrabold text-on-surface mb-2">{tPage('register.title')}</h1>
           </div>
 
           <div className="hidden md:block mb-8">
-            <h2 className="text-3xl font-extrabold text-on-surface">{currentLocale === 'en' ? 'Create Account' : 'إنشاء حساب'}</h2>
+            <h2 className="text-3xl font-extrabold text-on-surface">{tPage('register.title')}</h2>
             <p className="text-sm font-medium text-on-surface-variant mt-2">
-              {currentLocale === 'en' ? 'Join the newsl w nwasl ll sama community.' : 'انضم لمجتمع نوصل و نوصل للسماء.'}
+              {tPage('register.subtitle', { appName: tCommon('appName') })}
             </p>
           </div>
 
@@ -157,7 +151,7 @@ export default function RegisterPage() {
             {/* Role Selector */}
             <div className="mb-4">
               <label className="block text-sm font-bold text-on-surface mb-2">
-                {currentLocale === 'en' ? 'Select Role' : 'اختر الصلاحية'}
+                {tPage('selectRole')}
               </label>
               <div className="relative">
                 <select
@@ -166,8 +160,8 @@ export default function RegisterPage() {
                   className="w-full appearance-none bg-surface-container border border-outline-variant text-on-surface rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
                   disabled={loading}
                 >
-                  <option value="student">{currentLocale === 'en' ? 'Student' : 'مخدوم'}</option>
-                  <option value="parent">{currentLocale === 'en' ? 'Parent' : 'ولي أمر'}</option>
+                  <option value="student">{tPage('roles.student')}</option>
+                  <option value="parent">{tPage('roles.parent')}</option>
                 </select>
                 <div className="absolute inset-y-0 end-0 flex items-center px-4 pointer-events-none text-on-surface-variant">
                   <span className="material-symbols-outlined text-[20px]">expand_more</span>
@@ -177,16 +171,16 @@ export default function RegisterPage() {
 
             <div className="grid grid-cols-2 gap-4">
               <Input
-                label={currentLocale === 'en' ? 'First Name' : 'الاسم الأول'}
-                placeholder="John"
+                label={tPage('register.firstName')}
+                placeholder={tPage('register.firstNamePlaceholder')}
                 value={firstName}
                 onChange={(e) => setFirstName(e.target.value)}
                 disabled={loading}
                 required
               />
               <Input
-                label={currentLocale === 'en' ? 'Last Name' : 'الاسم الأخير'}
-                placeholder="Doe"
+                label={tPage('register.lastName')}
+                placeholder={tPage('register.lastNamePlaceholder')}
                 value={lastName}
                 onChange={(e) => setLastName(e.target.value)}
                 disabled={loading}
@@ -205,7 +199,7 @@ export default function RegisterPage() {
             />
             
             <Input
-              label={currentLocale === 'en' ? 'Email (Optional)' : 'البريد الإلكتروني (اختياري)'}
+              label={tPage('register.emailOptional')}
               type="email"
               placeholder="john@example.com"
               value={email}
@@ -227,7 +221,7 @@ export default function RegisterPage() {
             />
 
             <Input
-              label={currentLocale === 'en' ? 'Confirm Password' : 'تأكيد كلمة المرور'}
+              label={tPage('register.confirmPassword')}
               type="password"
               placeholder="••••••••"
               value={confirmPassword}
@@ -246,13 +240,13 @@ export default function RegisterPage() {
               loading={loading}
               className="mt-6 rounded-xl"
             >
-              {currentLocale === 'en' ? 'Sign Up' : 'تسجيل'}
+              {tPage('register.signUp')}
             </Button>
 
             <div className="text-center mt-6 text-sm text-on-surface-variant font-medium">
-              {currentLocale === 'en' ? 'Already have an account?' : 'لديك حساب بالفعل؟'}{' '}
+              {tPage('register.haveAccount')}{' '}
               <Link href="/login" className="text-primary hover:underline font-bold">
-                {currentLocale === 'en' ? 'Log In' : 'تسجيل الدخول'}
+                {tPage('register.logIn')}
               </Link>
             </div>
           </form>

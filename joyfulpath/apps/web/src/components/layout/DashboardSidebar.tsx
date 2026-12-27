@@ -59,8 +59,8 @@ export function DashboardSidebar() {
             className="absolute inset-0 bg-black/50"
             onClick={() => toggleMobileSidebar(false)}
           />
-          <div className="relative ms-auto flex w-72 max-w-xs flex-col shadow-xl animate-[slide-in-right_0.3s_ease-out]">
-            <div className="h-full w-full [&>aside]:!flex [&>aside]:!w-full [&>aside]:!relative [&>aside]:!end-auto">
+          <div className="relative me-auto flex w-72 max-w-xs flex-col shadow-xl animate-[slide-in-right_0.3s_ease-out]">
+            <div className="h-full w-full [&>aside]:!flex [&>aside]:!w-full [&>aside]:!relative [&>aside]:!start-auto">
               {renderSidebar()}
             </div>
           </div>

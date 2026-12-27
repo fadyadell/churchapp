@@ -15,5 +15,5 @@ const STUDENT_NAV = [
 ];
 
 export function StudentSidebar() {
-  return <SidebarShell items={STUDENT_NAV} roleLabel="مخدوم" />;
+  return <SidebarShell items={STUDENT_NAV} role="student" />;
 }

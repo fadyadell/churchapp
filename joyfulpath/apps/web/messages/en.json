@@ -82,7 +82,8 @@
     "families": "Families",
     "progress": "Progress",
     "more": "More",
-    "logout": "Logout"
+    "logout": "Logout",
+    "notifications": "Notifications"
   },
   "dashboard": {
     "welcomeMessage": "You're only {xpNeeded} XP away from Level {nextLevel}! Keep going!",
@@ -557,5 +558,1769 @@
     },
     "redeemBtn": "Redeem Reward",
     "points": "Your Points"
+  },
+  "uiDataTable": {
+    "searchPlaceholder": "Search...",
+    "bulkAction": "Bulk action",
+    "exportPdf": "Export PDF",
+    "exportExcel": "Export Excel",
+    "noMatches": "No data matches your search",
+    "pageOf": "Page {page} of {total}",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "adminPages": {
+    "roles": {
+      "student": "Child",
+      "parent": "Parent",
+      "instructor": "Servant",
+      "admin": "Administrator",
+      "priest": "Priest"
+    },
+    "dashboard": {
+      "title": "Admin Center",
+      "subtitle": "Welcome to the Nwesl w Nwasl ll Sama control panel",
+      "totalStudents": "Total Children",
+      "activeLast7Days": "Active in the Last 7 Days",
+      "attendanceRate": "Attendance Rate",
+      "pendingApproval": "Pending Approval",
+      "weeklyAttendance": "Weekly Attendance (Last 8 Weeks)",
+      "noAttendance": "No attendance recorded yet",
+      "newestAccounts": "Newest Accounts",
+      "viewAll": "View All",
+      "noAccounts": "No accounts yet"
+    },
+    "widgets": {
+      "attendance": {
+        "title": "Attendance Overview",
+        "rate": "Attendance Rate",
+        "totalStudents": "Children",
+        "activeUsers": "Active (7 days)",
+        "noData": "Attendance data is not available."
+      },
+      "birthdays": {
+        "title": "Upcoming Birthdays",
+        "empty": "No upcoming birthdays to show yet."
+      },
+      "prayers": {
+        "title": "Recent Prayer Requests",
+        "loading": "Loading...",
+        "empty": "No prayer requests yet.",
+        "anonymous": "Anonymous"
+      },
+      "quickActions": {
+        "title": "Quick Actions",
+        "addStudent": "Add Child",
+        "takeAttendance": "Take Attendance",
+        "createEvent": "Create Event",
+        "sendAlert": "Send Alert"
+      },
+      "timeline": {
+        "title": "Upcoming Tasks & Events",
+        "loading": "Loading...",
+        "empty": "Nothing scheduled yet.",
+        "event": "Event",
+        "taskDue": "Task due"
+      },
+      "uploader": {
+        "title": "Import Accounts (CSV / Excel)",
+        "dropHint": "Drop the file here or click to choose",
+        "uploading": "Uploading...",
+        "upload": "Upload Data",
+        "uploadFailed": "File upload failed",
+        "result": "{imported} accounts created, {failed} failed.",
+        "rowError": "Row {row}: {message}",
+        "downloadLogins": "Download temporary passwords"
+      }
+    },
+    "qr": {
+      "chooseClass": "Choose a class (or leave empty to use each child's class)",
+      "loadingClasses": "Loading classes…"
+    },
+    "settings": {
+      "backupNote": "Database backups are made by your database host (for example its daily automatic backups)."
+    },
+    "files": {
+      "media": "Audio & Video",
+      "sizeMb": "{size} MB",
+      "sizeKb": "{size} KB",
+      "uploadFailed": "File upload failed",
+      "uploadSuccess": "File uploaded",
+      "sessionOnly": "There is no saved file list yet. Files you upload now are shown here until you leave this page."
+    },
+    "approvals": {
+      "title": "Account Approvals",
+      "description": "Review and approve or reject pending registrations.",
+      "pendingCount": "{count} pending",
+      "emptyTitle": "No pending approvals",
+      "emptyDesc": "All registrations have been reviewed.",
+      "noEmail": "No email",
+      "approve": "Approve",
+      "reject": "Reject",
+      "approved": "Account approved",
+      "rejected": "Account rejected",
+      "approveFailed": "Could not approve the account",
+      "rejectFailed": "Could not reject the account",
+      "loadFailed": "Could not load pending accounts",
+      "networkError": "Network error"
+    },
+    "studentProfile": {
+      "loading": "Loading…",
+      "notFound": "Child not found",
+      "title": "Child Profile",
+      "noParent": "No linked parent",
+      "attendance": "Attendance",
+      "points": "Points",
+      "recentAttendance": "Recent Attendance",
+      "noAttendance": "No attendance record yet",
+      "lessons": "Lessons",
+      "noLessons": "No lessons started yet",
+      "quizzes": "Quizzes",
+      "noQuizzes": "No attempts yet"
+    },
+    "students": {
+      "title": "Children Directory",
+      "description": "Search and manage all children in the system.",
+      "addStudent": "Add Child",
+      "importExcel": "Import Excel",
+      "name": "Name",
+      "phone": "Phone Number",
+      "school": "School",
+      "address": "Address",
+      "xp": "XP",
+      "points": "Points",
+      "lastActive": "Last Active",
+      "searchName": "Search by name...",
+      "searchPhone": "Search by phone number...",
+      "searchSchool": "Search by school...",
+      "searchAddress": "Search by address...",
+      "loading": "Loading children...",
+      "loadFailed": "Could not load children"
+    },
+    "newStudent": {
+      "title": "Add New Child",
+      "description": "Enter the child and family details to create the account and assign a class.",
+      "studentSection": "Child Details",
+      "firstName": "First Name *",
+      "lastName": "Last Name *",
+      "username": "Username *",
+      "password": "Password *",
+      "phone": "Phone Number",
+      "dateOfBirth": "Date of Birth",
+      "address": "Address",
+      "year": "School Year",
+      "assignClass": "Assign Class",
+      "noClass": "-- No class --",
+      "familySection": "Family Details (optional)",
+      "motherName": "Mother's Name",
+      "motherPhone": "Mother's Phone (used as login ID)",
+      "fatherName": "Father's Name",
+      "fatherPhone": "Father's Phone (used as login ID)",
+      "familyNote": "Note: if a father's or mother's phone number is entered, a parent account is created automatically and linked to the child.",
+      "cancel": "Cancel",
+      "saving": "Saving...",
+      "save": "Save and Create Child",
+      "created": "Child created successfully",
+      "createFailed": "Could not create the child"
+    },
+    "importStudents": {
+      "title": "Import Children",
+      "description": "Upload an Excel file to create children accounts in one go.",
+      "downloadTemplate": "Download Template",
+      "uploadTitle": "Upload Excel File",
+      "supportedFormats": "Supported format: .xlsx",
+      "uploading": "Uploading...",
+      "browse": "Browse and Preview",
+      "previewTitle": "Import Preview",
+      "validRows": "{count} valid rows",
+      "invalidRows": "{count} invalid rows",
+      "errorsFound": "Errors Found",
+      "rowError": "Row {row}: {errors}",
+      "assignClass": "Assign to a class (optional)",
+      "noClass": "-- No class --",
+      "cancel": "Cancel",
+      "importing": "Importing...",
+      "confirmImport": "Confirm Import",
+      "successTitle": "Import Completed!",
+      "successSummary": "Added: {added} | Failed: {failed}",
+      "backToStudents": "Back to Children",
+      "invalidFile": "Please select a valid .xlsx file",
+      "previewFailed": "Could not preview the file",
+      "previewReady": "Preview ready",
+      "importFailed": "Could not run the import",
+      "importDone": "Import completed"
+    },
+    "content": {
+      "title": "Content Management",
+      "description": "Manage Coptic calendar events, saints, Synaxarium readings, and daily verses.",
+      "saintsTitle": "Synaxarium & Saints",
+      "saintsDesc": "Add daily readings and update the saints library.",
+      "manageSaints": "Manage Saints",
+      "calendarTitle": "Coptic Calendar",
+      "calendarDesc": "Configure Feasts and Fasts dates for the current year.",
+      "manageCalendar": "Manage Calendar",
+      "notAvailable": "Not available yet",
+      "readingPlans": "Reading Plans",
+      "readingPlansDesc": "Set up the reading plans and content duration.",
+      "manageReadingPlans": "Manage Reading Plans",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "noPlans": "No reading plans yet.",
+      "createNew": "Create New",
+      "planTitle": "Plan Title",
+      "durationDays": "Duration (Days)",
+      "addPlan": "Add Reading Plan"
+    },
+    "prayers": {
+      "description": "Review prayer requests from children, send encouraging words, and keep track of answered prayers.",
+      "tabAll": "All Prayers",
+      "tabPending": "Pending Response",
+      "tabPrivate": "Private Requests",
+      "searchPlaceholder": "Search by child name or prayer content...",
+      "private": "Private",
+      "prayedFor": "Prayed for ({count})",
+      "servantResponse": "Servant Response:",
+      "responsePlaceholder": "Write an encouraging response...",
+      "markPrayed": "Mark as Prayed",
+      "sendResponse": "Send Response",
+      "empty": "No prayer requests match your filter.",
+      "responseSent": "Response sent",
+      "markedPrayed": "Marked as prayed for"
+    },
+    "classes": {
+      "title": "Classes",
+      "description": "Manage classes, assign servants, and follow up with children.",
+      "addClass": "Add Class",
+      "searchPlaceholder": "Search for a class, servant, or grade level...",
+      "studentsCount": "{count, plural, one {# child} other {# children}}",
+      "servant": "Servant:",
+      "noServant": "Not assigned",
+      "noGrade": "No grade level",
+      "edit": "Edit",
+      "loading": "Loading classes...",
+      "empty": "No matching classes.",
+      "createTitle": "Add New Class",
+      "editTitle": "Edit Class",
+      "className": "Class Name",
+      "classNamePlaceholder": "e.g. Angels Class",
+      "gradeLevel": "Grade Level",
+      "grades1to3": "Grades 1 - 3",
+      "grades4to6": "Grades 4 - 6",
+      "grades7plus": "Graduates / Youth",
+      "cancel": "Cancel",
+      "create": "Create Class",
+      "saveChanges": "Save Changes",
+      "fillName": "Please enter a class name.",
+      "saved": "Class saved successfully!",
+      "saveFailed": "Could not save the class"
+    },
+    "lessons": {
+      "selectClassTitle": "Select a Class",
+      "selectClassDesc": "Please select a class from the list above to view its lessons.",
+      "selectClassOption": "-- Select Class --",
+      "colTitle": "Title",
+      "colStatus": "Status",
+      "colXp": "XP Reward",
+      "colCreated": "Created",
+      "colActions": "Actions",
+      "confirmDelete": "Delete this lesson?",
+      "deleteFailed": "Could not delete the lesson"
+    },
+    "quizzes": {
+      "questionsCount": "{count, plural, one {# question} other {# questions}}",
+      "confirmDelete": "Delete this quiz?",
+      "deleteFailed": "Could not delete the quiz",
+      "createFailed": "Could not create the quiz",
+      "class": "Class",
+      "titleEnPlaceholder": "e.g. Genesis Quiz",
+      "titleArPlaceholder": "e.g. اختبار التكوين"
+    },
+    "analytics": {
+      "totalStudents": "Total Children",
+      "attendanceTrend": "Attendance Trend (8 Weeks)",
+      "attendance": "Attendance",
+      "weekShort": "W{n}",
+      "week": "Week {n}",
+      "xpDistribution": "Child XP Distribution",
+      "studentsCount": "{count, plural, one {# child} other {# children}}",
+      "pointsEconomy": "Points Economy",
+      "redeemed": "Redeemed",
+      "available": "Available",
+      "awarded": "Awarded",
+      "retentionFunnel": "Retention Funnel",
+      "engagementHeatmap": "Engagement Heatmap",
+      "activities": "{count, plural, one {# activity} other {# activities}}",
+      "less": "Less",
+      "more": "More",
+      "topPerformers": "Top Performers",
+      "levelBadges": "Level {level} • {badges} badges",
+      "noData": "No data yet.",
+      "days": {
+        "Mon": "Mon",
+        "Tue": "Tue",
+        "Wed": "Wed",
+        "Thu": "Thu",
+        "Fri": "Fri",
+        "Sat": "Sat",
+        "Sun": "Sun"
+      }
+    },
+    "rewards": {
+      "description": "Manage the blessings catalog and process redemption requests from children.",
+      "catalogTab": "Catalog",
+      "queueTab": "Redemption Requests",
+      "searchCatalog": "Search blessings...",
+      "searchQueue": "Search by child, item, or status...",
+      "requested": "Requested",
+      "pts": "pts",
+      "approve": "Approve",
+      "reject": "Reject",
+      "descEn": "Description (English)",
+      "descAr": "Description (Arabic)",
+      "imgUrlOpt": "Image URL (optional)",
+      "titleEnPlaceholder": "e.g. Coptic Cross Keychain",
+      "titleArPlaceholder": "e.g. ميدالية صليب قبطي",
+      "confirmApprove": "Approve Redemption",
+      "confirmReject": "Reject Redemption",
+      "feedbackInstruct": "Add an optional note for the child.",
+      "feedbackPlace": "Note (optional)",
+      "submitProcess": "Confirm",
+      "processSuccess": "Request processed",
+      "failedProcess": "Could not complete the request",
+      "fillAllFields": "Please fill in all fields.",
+      "errorOccurred": "Something went wrong",
+      "emptyCatalog": "No blessings in the catalog yet.",
+      "emptyQueue": "No pending redemption requests.",
+      "type": {
+        "digital": "Digital",
+        "physical": "Physical"
+      },
+      "status": {
+        "pending": "Pending",
+        "approved": "Approved",
+        "fulfilled": "Fulfilled",
+        "rejected": "Rejected"
+      }
+    },
+    "attendance": {
+      "tabRoster": "Attendance Roster",
+      "tabScanner": "QR Code Scanner",
+      "chooseClass": "-- Choose a class --",
+      "colStudent": "Child",
+      "colStreak": "Streak",
+      "colStatus": "Status",
+      "loadingStudents": "Loading children...",
+      "noStudents": "No children found.",
+      "scanTitle": "Scan a Child's Code",
+      "scanHint": "Point the camera at the child's code to record attendance.",
+      "todayCheckIns": "Today's Check-ins",
+      "attendedCount": "{count} attended",
+      "noCheckIns": "No check-ins yet",
+      "noCheckInsHint": "Scan a child's code to record attendance.",
+      "streakDays": "{count, plural, one {# day streak} other {# day streak}}",
+      "xpGained": "+{xp} points",
+      "checkedIn": "Checked In",
+      "pointsAwarded": "Points Awarded",
+      "saveFailed": "Could not save attendance"
+    },
+    "tasks": {
+      "createTask": "Create New Task",
+      "pending": "Pending",
+      "attachments": "Attachments",
+      "students": "Children",
+      "attachedFiles": "Attached Files",
+      "download": "Download",
+      "feedbackLabel": "Comments / Feedback",
+      "feedbackPlaceholder": "Good job! / Please edit...",
+      "class": "Class",
+      "taskTitle": "Task Title",
+      "taskTitlePlaceholder": "e.g. Draw Noah's Ark",
+      "taskDescription": "Instructions",
+      "points": "Points",
+      "created": "Task created successfully",
+      "createFailed": "Could not create the task",
+      "reviewFailed": "Could not review the submission"
+    },
+    "events": {
+      "searchPlaceholder": "Search events by title, description, location, or type...",
+      "totalEvents": "Total Events",
+      "publicEvents": "Public Events",
+      "totalCapacity": "Total Capacity",
+      "totalRegistered": "Total Registered",
+      "internal": "Internal",
+      "editTitle": "Edit Event",
+      "createTitle": "Create New Event",
+      "titleLabel": "Title *",
+      "titlePlaceholder": "Event title",
+      "descriptionPlaceholder": "Brief description of the event",
+      "dateLabel": "Date *",
+      "locationLabel": "Location *",
+      "locationPlaceholder": "e.g. Main Cathedral Hall",
+      "deleteTitle": "Delete Event?",
+      "deleteDesc": "This will permanently remove the event and all its registrations.",
+      "fillRequired": "Please fill in title, date, and location.",
+      "updated": "Event updated successfully!",
+      "updateFailed": "Could not update the event",
+      "created": "Event created successfully!",
+      "createFailed": "Could not create the event",
+      "deleted": "Event deleted.",
+      "deleteFailed": "Could not delete the event"
+    },
+    "users": {
+      "printCards": "Print Login Cards",
+      "allRoles": "All Roles",
+      "status": "Status",
+      "actions": "Actions",
+      "loading": "Loading users...",
+      "empty": "No users found.",
+      "active": "Active",
+      "inactive": "Inactive",
+      "activate": "Activate",
+      "deactivate": "Deactivate",
+      "resetPassword": "Reset Password",
+      "newPassword": "New Password / PIN",
+      "passwordPlaceholder": "Leave empty for a one-time password",
+      "loginDetails": "Login details",
+      "loginDetailsHint": "Give these to the person. They will choose their own password when they first sign in.",
+      "done": "Done",
+      "editUser": "Edit User",
+      "saveChanges": "Save Changes",
+      "csvTemplate": "CSV Template",
+      "csvTemplateHint": "Download the template to see the required format.",
+      "template": "Template",
+      "imported": "Imported",
+      "failed": "Failed",
+      "oneTimePasswords": "One-time passwords (shown only now, everyone changes theirs at first login):",
+      "downloadLogins": "Download logins",
+      "errors": "Errors:",
+      "rowError": "Row {row}{username}: {message}",
+      "close": "Close",
+      "loginCardsTitle": "Child Login Cards",
+      "cardName": "Name:",
+      "cardUsername": "Username:",
+      "cardPassword": "PIN / Password:",
+      "noCardsToPrint": "No child accounts to print.",
+      "createFailed": "Could not create the user",
+      "updated": "User updated successfully",
+      "updateFailed": "Could not update the user",
+      "activated": "User activated",
+      "deactivated": "User deactivated",
+      "statusFailed": "Could not change the status",
+      "passwordReset": "Password reset successfully",
+      "passwordResetFailed": "Could not reset the password",
+      "confirmDelete": "Are you sure you want to delete this user?",
+      "deleted": "User deleted",
+      "deleteFailed": "Could not delete the user",
+      "uploadFailed": "Could not upload the CSV file"
+    }
+  },
+  "parentPages": {
+    "common": {
+      "noChildren": "No children are linked to your account yet. Ask your child's servant to link them.",
+      "back": "Back",
+      "loadError": "Couldn't load this right now. Please try again.",
+      "noData": "No data yet"
+    },
+    "dashboard": {
+      "title": "Child progress",
+      "subtitle": "Parent portal – follow your child's spiritual and learning growth",
+      "childPortrait": "Photo of {name}",
+      "levelBadge": "Level {level}",
+      "xpLabel": "XP",
+      "currentLevel": "Current level",
+      "xpToNext": "{xp} XP to reach level {level}",
+      "progressOverview": "Progress overview",
+      "reading": "Reading",
+      "lessons": "Lessons",
+      "quizzes": "Quizzes",
+      "readingHint": "Days read in the reading plans they started",
+      "lessonsHint": "Lessons completed out of the lessons in their classes",
+      "quizzesHint": "Average quiz score"
+    },
+    "grades": {
+      "title": "Grades",
+      "averageQuiz": "Average quiz score",
+      "quizzesPassed": "Quizzes passed",
+      "tasksAccepted": "Tasks accepted",
+      "xp": "XP",
+      "quizzes": "Quizzes",
+      "noQuizzes": "No quizzes yet",
+      "tasks": "Tasks",
+      "noTasks": "No tasks yet",
+      "status": {
+        "accepted": "Accepted",
+        "pending": "Waiting for review",
+        "rejected": "Not accepted",
+        "revise": "Needs changes"
+      }
+    },
+    "attendance": {
+      "title": "Attendance history",
+      "subtitle": "Attendance details for {name}",
+      "date": "Date",
+      "status": "Status",
+      "remarks": "Remarks",
+      "empty": "No attendance has been recorded yet.",
+      "statuses": {
+        "present": "Present",
+        "absent": "Absent",
+        "late": "Late",
+        "excused": "Excused"
+      }
+    },
+    "reading": {
+      "title": "Reading & memory verses",
+      "plans": "Reading plans",
+      "noPlans": "No reading plans yet",
+      "verses": "Memory verses",
+      "noVerses": "No verses yet",
+      "memorized": "Memorized",
+      "learning": "Learning"
+    },
+    "gamification": {
+      "title": "Children progress & rewards",
+      "subtitle": "Track XP, points and pending rewards for your children.",
+      "levelLine": "Level {number} · {title}",
+      "rewardsPending": "{count, plural, one {# reward pending} other {# rewards pending}}",
+      "xp": "XP",
+      "points": "Points",
+      "badges": "Badges",
+      "levelProgress": "Level progress",
+      "streak": "{count, plural, one {#-day streak} other {#-day streak}}"
+    },
+    "rewards": {
+      "title": "Rewards",
+      "pointsNow": "Points available now: {points}",
+      "none": "No rewards requested yet",
+      "cost": "{count, plural, one {# point} other {# points}}",
+      "status": {
+        "pending": "Waiting for approval",
+        "fulfilled": "Handed over",
+        "rejected": "Not approved"
+      }
+    },
+    "notifications": {
+      "title": "Notifications",
+      "subtitle": "Follow your children's absences and reviews in Sunday School.",
+      "center": "Notification center",
+      "newCount": "{count} new",
+      "none": "No notifications right now",
+      "defaultTitle": "New notification",
+      "markRead": "Mark as read"
+    },
+    "events": {
+      "title": "Events",
+      "subtitle": "Upcoming church activities and events.",
+      "emptyTitle": "No events",
+      "emptyBody": "There are no upcoming events right now."
+    },
+    "reports": {
+      "title": "Performance report",
+      "subtitle": "Learning and spiritual results for {name}",
+      "lessonCompletion": "Lesson completion",
+      "noLessons": "No lessons started yet",
+      "quizScores": "Quiz scores",
+      "noQuizzes": "No quizzes taken yet",
+      "date": "Date:",
+      "passed": "Passed",
+      "failed": "Failed",
+      "untitledLesson": "Lesson",
+      "untitledQuiz": "Quiz"
+    },
+    "profile": {
+      "description": "Manage your account details and change your password.",
+      "parentRole": "Parent",
+      "email": "Email",
+      "linkedChildren": "Linked children",
+      "childLine": "Level {level} • {xp} XP • 🔥 {streak, plural, one {# day} other {# days}}",
+      "changePassword": "Change password",
+      "currentPassword": "Current password",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm new password",
+      "fillAll": "Please fill in all password fields.",
+      "tooShort": "The new password needs at least 8 characters",
+      "notMatch": "The new password and its confirmation don't match.",
+      "changed": "Password changed"
+    },
+    "student": {
+      "loading": "Loading profile...",
+      "notFound": "Child not found.",
+      "xp": "XP",
+      "points": "Points",
+      "personalEducation": "Personal & education",
+      "gender": "Gender",
+      "dateOfBirth": "Date of birth",
+      "phone": "Phone",
+      "address": "Address",
+      "school": "School",
+      "schoolYear": "School year",
+      "notAvailable": "N/A",
+      "family": "Family",
+      "parents": "Parents",
+      "linkedFamily": "Linked through the family record (ID: {id})",
+      "noFamily": "Not linked to a family yet",
+      "siblings": "Siblings",
+      "noSiblings": "No siblings found.",
+      "genders": {
+        "male": "Male",
+        "female": "Female"
+      },
+      "roles": {
+        "student": "Child",
+        "parent": "Parent",
+        "instructor": "Servant",
+        "priest": "Priest",
+        "admin": "Administrator"
+      }
+    },
+    "completeProfile": {
+      "title": "Complete your profile",
+      "intro": "Welcome to {appName}! Before you can open the dashboard, we need a little more information about you.",
+      "personalInfo": "Personal information",
+      "dateOfBirth": "Date of birth",
+      "phone": "Phone",
+      "address": "Address",
+      "education": "Education",
+      "school": "School",
+      "schoolYear": "School year",
+      "familyInfo": "Family information",
+      "fatherName": "Father's name",
+      "fatherPhone": "Father's phone",
+      "motherName": "Mother's name",
+      "motherPhone": "Mother's phone",
+      "saving": "Saving...",
+      "submit": "Complete profile",
+      "failed": "Couldn't complete your profile. Please try again.",
+      "error": "Something went wrong. Please try again."
+    }
+  },
+  "authPages": {
+    "meta": {
+      "title": "Sign In"
+    },
+    "selectRole": "Select Role",
+    "roles": {
+      "student": "Child",
+      "parent": "Parent",
+      "instructor": "Servant",
+      "admin": "Service Admin",
+      "priest": "Priest / Senior Admin"
+    },
+    "login": {
+      "heroTitle": "Continue Your Spiritual Journey",
+      "heroText": "Join your Sunday School class, learn biblical history, and earn spiritual blessings along the way.",
+      "traditionTitle": "Coptic Orthodox Tradition",
+      "traditionText": "Rooted in the ancient faith.",
+      "forgotPassword": "Forgot Password?",
+      "missingFields": "Please enter both username and password",
+      "loginError": "An error occurred during login. Please try again.",
+      "serverError": "Server error occurred. Please try again."
+    },
+    "register": {
+      "heroTitle": "Start Your Journey Today",
+      "heroText": "Create an account to join the Sunday School classes, track your progress, and earn spiritual rewards.",
+      "communityTitle": "Community of Faith",
+      "communityText": "Grow together in Christ.",
+      "title": "Create Account",
+      "subtitle": "Join the {appName} community.",
+      "firstName": "First Name",
+      "lastName": "Last Name",
+      "firstNamePlaceholder": "John",
+      "lastNamePlaceholder": "Doe",
+      "emailOptional": "Email (Optional)",
+      "confirmPassword": "Confirm Password",
+      "signUp": "Sign Up",
+      "haveAccount": "Already have an account?",
+      "logIn": "Log In",
+      "passwordsMismatch": "Passwords do not match",
+      "created": "Account created. A servant will approve it soon, then you can sign in."
+    },
+    "forgot": {
+      "title": "Forgot Password",
+      "subtitle": "Enter your email to receive a password reset link",
+      "contactAdmin": "For security reasons, password resets are managed by the church administration. Please contact your Sunday School servant or the church office to reset your password.",
+      "backToSignIn": "Back to Sign In"
+    },
+    "password": {
+      "minLength": "Password must be at least 8 characters",
+      "mismatch": "Passwords don't match",
+      "newPassword": "New Password",
+      "confirmNewPassword": "Confirm New Password",
+      "updated": "Password successfully updated!",
+      "updateFailed": "Failed to update password"
+    },
+    "change": {
+      "title": "Welcome!",
+      "subtitle": "For your security, you must change your temporary password to continue.",
+      "submit": "Update & Continue"
+    },
+    "reset": {
+      "title": "Reset Password",
+      "subtitle": "Enter your new password below",
+      "submit": "Update Password",
+      "invalidToken": "Invalid or missing reset token",
+      "failed": "Failed to reset password"
+    },
+    "pending": {
+      "title": "Account Pending Approval",
+      "text": "Thank you for registering! Your account is currently pending approval from the church administration. You will be notified once your account is activated.",
+      "eta": "Approval usually takes 24-48 hours.",
+      "home": "Return to Home"
+    },
+    "verify": {
+      "title": "Check Your Email",
+      "text": "We have sent a verification link to your email address. Please click the link to verify your account and continue.",
+      "spam": "Didn't receive the email? Check your spam folder.",
+      "backToLogin": "Back to Login"
+    }
+  },
+  "publicPages": {
+    "nav": {
+      "about": "About",
+      "features": "Features",
+      "events": "Events",
+      "reviews": "Reviews",
+      "contact": "Contact",
+      "signIn": "Sign In",
+      "toggleMenu": "Toggle menu"
+    },
+    "footer": {
+      "tagline": "Empowering the next generation of faith explorers with modern digital church education and gamified bible learning.",
+      "privacy": "Privacy Policy",
+      "terms": "Terms of Service",
+      "rights": "{appName} Sunday School. All rights reserved."
+    },
+    "home": {
+      "badge": "Coptic Orthodox Sunday School Platform",
+      "heroTitle": "Explore the Faith Pathway",
+      "heroTitleHighlight": "Together",
+      "heroText": "Join a premium gamified learning platform that connects children, parents, and servants for an engaging spiritual growth path.",
+      "loginCta": "Servant / Parent Login",
+      "badgeUnlocked": "New Badge Unlocked!",
+      "badgeName": "Bible Scholar (+50 XP)",
+      "verseTitle": "Verse of the Week",
+      "verseText": "I will greatly rejoice in the Lord, my soul shall be joyful in my God; for He has clothed me with the garments of salvation, He has covered me with the robe of righteousness",
+      "verseRef": "(Isaiah 61:10)",
+      "visionTitle": "Vision & Mission",
+      "visionText": "Our mission is to foster interactive learning of biblical history and Coptic Orthodox church tradition in a modern, engaging environment.",
+      "aboutSundaySchoolTitle": "About Sunday School",
+      "aboutSundaySchoolText": "Sunday School was founded by St. Archdeacon Habib Girgis to preserve the Coptic faith across generations. {appName} honors this legacy by using modern technology to connect our youth with the timeless wisdom of the Church fathers.",
+      "stats": {
+        "students": "Children",
+        "servants": "Servants",
+        "lessons": "Lessons",
+        "badges": "Badges Earned"
+      },
+      "saintTitle": "Saint of the Month",
+      "saintName": "St. Pope Kyrillos VI",
+      "saintText": "The 116th Pope of Alexandria, known for his life of continuous prayer, miracles, and building the Saint Mina Monastery.",
+      "saintReadMore": "Read Full Story",
+      "announcementsTitle": "Church Announcements",
+      "announcements": {
+        "curriculum": {
+          "title": "New Sunday School Curriculum",
+          "desc": "We have updated our lessons to align with the new Synod curriculum.",
+          "month": "Oct",
+          "day": "1"
+        },
+        "parentsMeeting": {
+          "title": "Parents Meeting",
+          "desc": "Join us after the Divine Liturgy to discuss the new platform features.",
+          "month": "Oct",
+          "day": "5"
+        },
+        "fast": {
+          "title": "Saint Mary Fast Starts",
+          "desc": "Daily masses and evening praises during the holy fast.",
+          "month": "Aug",
+          "day": "7"
+        }
+      },
+      "featuresTitle": "Powerful Platform Features",
+      "features": {
+        "attendance": {
+          "title": "Attendance Tracking",
+          "desc": "Realtime session roster management for servants."
+        },
+        "qr": {
+          "title": "QR Check-In",
+          "desc": "Secure, fast child check-in scanning on mobile devices."
+        },
+        "lessons": {
+          "title": "Interactive Lessons",
+          "desc": "Rich content with audio bible verses, videos, and PDFs."
+        },
+        "tasks": {
+          "title": "Spiritual Tasks",
+          "desc": "Earn points and level up by answering fun scripture quizzes."
+        },
+        "parents": {
+          "title": "Parent Portal",
+          "desc": "Keep track of children progress, attendance, and achievements."
+        },
+        "store": {
+          "title": "Blessings Store",
+          "desc": "Redeem points for digital titles, avatar frames, and books."
+        }
+      },
+      "eventsTitle": "Upcoming Events",
+      "events": {
+        "camp": {
+          "title": "Summer Camp 2026: Youth Walk",
+          "date": "July 15 - July 18",
+          "type": "Camp",
+          "location": "Saint Mary Center"
+        },
+        "memorization": {
+          "title": "Scripture Memorization Challenge",
+          "date": "August 1 - August 5",
+          "type": "Spiritual",
+          "location": "Church Hall"
+        },
+        "saintsTrip": {
+          "title": "Historical Saints Trip",
+          "date": "September 12",
+          "type": "Trip",
+          "location": "Desert Monasteries"
+        }
+      },
+      "galleryTitle": "{appName} Gallery",
+      "gallery": {
+        "children": "Sunday School Children",
+        "event": "Church Event",
+        "bibleStudy": "Bible Study",
+        "youth": "Youth Group"
+      },
+      "testimonialsTitle": "Loved by the Congregation",
+      "testimonials": {
+        "child": {
+          "quote": "{appName} turned Sunday school into an exciting adventure. I love earning badges!",
+          "author": "Jonathan, Child (11 yo)"
+        },
+        "parent": {
+          "quote": "Being able to see my child's attendance and quiz progress in real-time is amazing.",
+          "author": "Mary Faith, Parent"
+        }
+      },
+      "faqTitle": "Frequently Asked Questions",
+      "faqs": {
+        "register": {
+          "q": "How do I register my child?",
+          "a": "You can create a Parent account and then add your child from your dashboard."
+        },
+        "offline": {
+          "q": "Can servants track attendance offline?",
+          "a": "Yes! The PWA supports offline QR scanning that syncs when you reconnect."
+        },
+        "store": {
+          "q": "How does the Blessings Store work?",
+          "a": "Children earn points from quizzes and tasks, which they can redeem for physical or digital rewards chosen by the church."
+        }
+      },
+      "contact": {
+        "title": "Get In Touch",
+        "subtitle": "Have questions about registration or features? Send us a message.",
+        "formTitle": "Send Message",
+        "namePlaceholder": "Your Name",
+        "emailPlaceholder": "Email Address",
+        "messagePlaceholder": "Your Message...",
+        "sent": "Sent successfully!",
+        "send": "Send Message",
+        "addressTitle": "Church Address",
+        "address": "123 St. Mark Way, Cairo, Egypt",
+        "emailTitle": "Email Us",
+        "callTitle": "Call Us"
+      }
+    },
+    "about": {
+      "title": "About {appName}",
+      "intro": "{appName} is a Coptic Orthodox gamified Sunday School platform created to nurture faith, build community, and make spiritual education engaging for the next generation.",
+      "visionTitle": "Our Vision",
+      "visionText": "To be the leading digital platform for Coptic Orthodox Sunday Schools worldwide, making faith education accessible, interactive, and deeply rooted in the traditions of the Apostolic Church.",
+      "missionTitle": "Our Mission",
+      "missionText": "To connect children, parents, and servants through a modern digital platform that uses gamification, interactive lessons, and community tools to foster spiritual growth rooted in Coptic Orthodox theology.",
+      "sundaySchoolTitle": "About Sunday School",
+      "sundaySchoolText": "The Sunday School movement in the Coptic Orthodox Church is a cornerstone of spiritual education, established by Pope Shenouda III and continuing the rich tradition of catechetical instruction that dates back to the early church fathers of Alexandria. Our program follows the official Coptic Orthodox curriculum, covering Bible stories, church history, liturgical life, and the lives of the saints.",
+      "churchTitle": "About the Church",
+      "churchText": "The Coptic Orthodox Church of Alexandria is one of the oldest Christian churches in the world, founded by Saint Mark the Evangelist in the first century. With a rich liturgical tradition spanning over two millennia, our church continues to be a beacon of faith, hope, and charity in the modern world."
+    },
+    "faq": {
+      "title": "Frequently Asked Questions",
+      "subtitle": "Find answers to common questions about {appName}.",
+      "items": {
+        "what": {
+          "q": "What is {appName}?",
+          "a": "{appName} is a gamified digital platform for Coptic Orthodox Sunday Schools that makes learning fun through XP, badges, quizzes, and interactive lessons."
+        },
+        "who": {
+          "q": "Who can use the platform?",
+          "a": "Children, parents, servants, and church administrators can all create accounts and use the platform with role-specific features."
+        },
+        "free": {
+          "q": "Is {appName} free?",
+          "a": "Yes! {appName} is completely free for all churches and Sunday Schools to use."
+        },
+        "rewards": {
+          "q": "How does the rewards system work?",
+          "a": "Children earn XP and Points through attendance, completing lessons, quizzes, and tasks. Points can be redeemed in the Blessings Store for digital items or physical rewards approved by admins."
+        },
+        "parents": {
+          "q": "Can parents monitor their children?",
+          "a": "Absolutely. Parents have a dedicated dashboard with attendance records, progress reports, quiz scores, and event RSVPs for all linked children."
+        },
+        "arabic": {
+          "q": "Does it support Arabic?",
+          "a": "Yes, {appName} fully supports both English and Arabic with proper RTL layout support."
+        }
+      }
+    },
+    "gallery": {
+      "title": "Photo Gallery",
+      "subtitle": "Memories from our latest events and activities.",
+      "items": {
+        "summerCamp": "Summer Camp",
+        "festival": "Sunday School Festival",
+        "bibleStudy": "Bible Study",
+        "choir": "Choir Practice",
+        "trip": "Church Trip",
+        "volunteer": "Volunteer Work"
+      }
+    },
+    "branches": {
+      "title": "Church Branches",
+      "subtitle": "Find a Sunday School near you.",
+      "services": "Services",
+      "students": "Children",
+      "items": {
+        "cathedral": {
+          "name": "Main Cathedral",
+          "address": "Cairo, Egypt"
+        },
+        "heliopolis": {
+          "name": "St. Mary Heliopolis",
+          "address": "Heliopolis, Cairo"
+        },
+        "shoubra": {
+          "name": "St. Mark Shoubra",
+          "address": "Shoubra, Cairo"
+        },
+        "sporting": {
+          "name": "St. George Sporting",
+          "address": "Alexandria, Egypt"
+        }
+      }
+    },
+    "saints": {
+      "title": "Saints Library",
+      "subtitle": "Explore the lives and teachings of the great saints of the Coptic Orthodox Church.",
+      "items": {
+        "mark": {
+          "name": "St. Mark the Evangelist",
+          "title": "Founder of the Coptic Church"
+        },
+        "athanasius": {
+          "name": "St. Athanasius the Apostolic",
+          "title": "Defender of the Faith"
+        },
+        "cyril": {
+          "name": "St. Cyril the Great",
+          "title": "Pillar of Faith"
+        },
+        "anthony": {
+          "name": "St. Anthony the Great",
+          "title": "Father of Monasticism"
+        },
+        "mary": {
+          "name": "St. Mary (Theotokos)",
+          "title": "Mother of God"
+        },
+        "george": {
+          "name": "St. George the Martyr",
+          "title": "Patron of Courage"
+        },
+        "mina": {
+          "name": "St. Mina the Wonder Worker",
+          "title": "The Miracle Worker"
+        },
+        "shenouda": {
+          "name": "Pope Shenouda III",
+          "title": "Pope of Sunday School"
+        }
+      }
+    },
+    "terms": {
+      "title": "Terms of Service",
+      "body": "By using this service, you agree to our terms. The full terms of service are being updated and will be published soon."
+    },
+    "privacy": {
+      "title": "Privacy Policy",
+      "body": "This privacy policy explains how we collect and use your data. The full policy is being updated and will be published soon."
+    }
+  },
+  "layout": {
+    "meta": {
+      "title": "Nwesl w Nwasl ll Sama — Interactive Sunday School Learning",
+      "description": "An engaging gamified learning platform for Sunday School children. Learn Bible stories, earn XP, unlock badges, and climb the leaderboard!",
+      "ogDescription": "Learn Bible stories, earn XP, unlock badges!"
+    },
+    "roles": {
+      "student": "Child",
+      "admin": "Service Admin",
+      "parent": "Parent",
+      "instructor": "Servant",
+      "priest": "Priest"
+    },
+    "sidebarRoles": {
+      "student": "Child",
+      "admin": "Service Admin",
+      "parent": "Parent",
+      "instructor": "Servant",
+      "priest": "Father Priest"
+    },
+    "sidebar": {
+      "copyright": "© {year} Nwesl w Nwasl ll Sama"
+    },
+    "topbar": {
+      "toggleMenu": "Toggle menu",
+      "verseOfDay": "Verse of the day: \"I will greatly rejoice in the Lord, my soul shall be joyful in my God...\" (Isaiah 61:10)"
+    },
+    "mobileNav": {
+      "close": "Close"
+    }
+  },
+  "instructorPages": {
+    "analytics": {
+      "title": "Class Analytics",
+      "totalStudents": "Total Children",
+      "avgAttendance": "Avg Attendance",
+      "avgQuizScore": "Avg Quiz Score",
+      "totalXp": "Total XP Earned",
+      "percent": "{value}%",
+      "attendanceOverTime": "Attendance Over Time (last 8 weeks)",
+      "noAttendance": "No attendance recorded in the last 8 weeks.",
+      "weekOf": "Week of {date}",
+      "topStudents": "Top Performing Children",
+      "noStudents": "No children in your classes yet.",
+      "xpValue": "{xp} XP",
+      "pointsValue": "{points} pts",
+      "streakValue": "{count}-day streak"
+    },
+    "dashboard": {
+      "title": "Teacher Dashboard",
+      "welcome": "Welcome {name}, here is an overview of your daily tasks and activities.",
+      "todayLessons": "Today's Lessons",
+      "todayLessonsSoon": "Coming soon: live lesson schedule",
+      "assignedClasses": "Assigned Classes ({count})",
+      "colClass": "Class",
+      "colLevel": "Level",
+      "colStudents": "Children",
+      "colAction": "Action",
+      "noClasses": "No classes assigned yet",
+      "pendingGrading": "Pending Reviews",
+      "needsReview": "Need your review",
+      "startGrading": "Start Grading",
+      "viewAll": "View All",
+      "attendanceOverview": "Attendance Overview",
+      "attendanceToday": "Record today's attendance for {count} children",
+      "recentActivity": "Recent Children Activity",
+      "noActivity": "No recent activity"
+    },
+    "lessons": {
+      "title": "Sunday School Lessons",
+      "subtitle": "Choose a class to manage its lessons.",
+      "create": "Create Lesson",
+      "viewLessons": "View Lessons",
+      "noClasses": "No classes are assigned to you yet."
+    },
+    "quizzes": {
+      "title": "Quizzes",
+      "subtitle": "Choose a class to manage its quizzes.",
+      "create": "Create Quiz",
+      "viewQuizzes": "View Quizzes",
+      "noClasses": "No classes are assigned to you yet."
+    },
+    "classes": {
+      "title": "Classes",
+      "subtitle": "Manage your classes.",
+      "membersCount": "{count, plural, one {# member} other {# members}}",
+      "manage": "Manage",
+      "noClasses": "No classes are assigned to you yet."
+    },
+    "students": {
+      "title": "Children",
+      "subtitle": "Choose a class to view and manage your children's details.",
+      "membersCount": "{count, plural, one {# member} other {# members}}",
+      "viewStudents": "View Children",
+      "noClasses": "No classes are assigned to you yet."
+    },
+    "attendance": {
+      "title": "Attendance Management",
+      "selectClass": "Choose a class...",
+      "generateQr": "Generate QR Code",
+      "rosterToday": "Attendance List — Today",
+      "save": "Save Attendance",
+      "noStudents": "There are no children in this class.",
+      "chooseClassToView": "Choose a class to see its children.",
+      "present": "Present",
+      "absent": "Absent",
+      "late": "Late",
+      "quickCheckIn": "Quick Check-in",
+      "enterStudentId": "Enter the child's ID",
+      "checkInId": "Check In ID",
+      "scanWithCamera": "Scan the child's code with the camera",
+      "qrHint": "Children can scan this code from their attendance page to check themselves in within 15 minutes.",
+      "close": "Close",
+      "generateHint": "Generate a code to show on the screen.",
+      "selectClassFirst": "Please select a class first",
+      "qrFailed": "Failed to generate QR code",
+      "checkInFailed": "Failed to check in",
+      "chooseClassAndId": "Choose a class and enter a child's ID",
+      "alreadyCheckedIn": "Already checked in today",
+      "checkInSuccess": "Check-in successful!",
+      "checkInError": "An error occurred during check-in",
+      "studentCheckedIn": "{name} checked in",
+      "noneMarked": "No attendance marked",
+      "saveSuccess": "Attendance saved successfully",
+      "saveFailed": "Failed to save attendance",
+      "genericError": "An error occurred"
+    },
+    "tasks": {
+      "createTask": "Create New Task",
+      "statPending": "Pending",
+      "statAttachments": "Attachments",
+      "statStudents": "Children",
+      "attachedFiles": "Attached Files",
+      "download": "Download",
+      "feedbackLabel": "Comments / Feedback",
+      "feedbackPlaceholder": "Good job! / Please edit...",
+      "reviewFailed": "Failed to review submission",
+      "genericError": "An error occurred"
+    },
+    "newTask": {
+      "title": "Create New Task",
+      "classLabel": "Class",
+      "noClasses": "No classes yet",
+      "titleLabel": "Title",
+      "titlePlaceholder": "e.g. Memorize Psalm 50",
+      "typeLabel": "Task Type",
+      "types": {
+        "memorization": "Memorization",
+        "reading": "Reading Summary",
+        "homework": "Homework Upload"
+      },
+      "descriptionLabel": "Description / Instructions",
+      "descriptionPlaceholder": "Write what the child needs to do...",
+      "xpLabel": "XP Reward",
+      "pointsLabel": "Points Reward",
+      "dueDateLabel": "Due Date",
+      "cancel": "Cancel",
+      "submit": "Assign Task",
+      "noClassError": "Create a class first",
+      "success": "Task created successfully",
+      "failed": "Failed to create task"
+    },
+    "taskReview": {
+      "title": "Review Submissions",
+      "titleWithTask": "Review Submissions: {task}",
+      "back": "Back",
+      "empty": "No submissions for this task yet.",
+      "submittedAt": "Submitted {date}",
+      "status": {
+        "pending": "Needs Review",
+        "accepted": "Graded",
+        "approved": "Graded",
+        "rejected": "Rejected",
+        "revise": "Revision Needed"
+      },
+      "openAttachment": "Open attachment",
+      "feedbackLabel": "Feedback",
+      "feedbackPlaceholder": "Great job!",
+      "xpLabel": "XP Awarded",
+      "submitGrade": "Submit Grade",
+      "graded": "Submission graded!",
+      "gradeFailed": "Failed to grade submission"
+    },
+    "classHub": {
+      "title": "Class Hub",
+      "subtitle": "Manage your lessons, tasks, and children for this class.",
+      "lessons": "Lessons",
+      "newLesson": "New Lesson",
+      "noLessons": "No lessons in this class yet.",
+      "lessonStatus": {
+        "published": "Published",
+        "draft": "Draft",
+        "archived": "Archived"
+      },
+      "tasks": "Tasks & Assignments",
+      "newTask": "New Task",
+      "noTasks": "No tasks in this class yet.",
+      "due": "Due: {date}",
+      "noDueDate": "No due date",
+      "submissions": "{count, plural, one {# Submission} other {# Submissions}}"
+    },
+    "newLesson": {
+      "title": "Create New Lesson",
+      "classLabel": "Class",
+      "noClasses": "No classes available",
+      "titleLabel": "Title",
+      "titlePlaceholder": "e.g. The Exodus",
+      "categoryLabel": "Category",
+      "categories": {
+        "oldTestament": "Old Testament",
+        "newTestament": "New Testament",
+        "churchHistory": "Church History",
+        "dogma": "Dogma"
+      },
+      "contentLabel": "Content",
+      "contentPlaceholder": "Write the lesson content here...",
+      "bibleLabel": "Bible References",
+      "biblePlaceholder": "e.g. Exodus 14:1-31",
+      "attachments": "Attachments (Audio, Video, PDF)",
+      "cancel": "Cancel",
+      "publishing": "Publishing...",
+      "publish": "Publish Lesson",
+      "selectClassFirst": "Please select a class first.",
+      "failed": "Failed to create lesson",
+      "success": "Lesson created successfully!",
+      "genericError": "An error occurred"
+    },
+    "newQuiz": {
+      "title": "Create New Quiz",
+      "classLabel": "Class",
+      "noClasses": "No classes yet",
+      "titleLabel": "Title",
+      "titlePlaceholder": "e.g. Genesis Chapter 1 Quiz",
+      "descriptionLabel": "Description",
+      "descriptionPlaceholder": "Brief description of the quiz...",
+      "timeLimitLabel": "Time Limit (minutes, 0 = none)",
+      "maxAttemptsLabel": "Max Attempts",
+      "passingScoreLabel": "Passing Score (%)",
+      "xpLabel": "XP Reward",
+      "cancel": "Cancel",
+      "submit": "Create & Add Questions",
+      "noClassError": "Create a class first",
+      "failed": "Failed to create quiz"
+    },
+    "quizBuilder": {
+      "title": "Quiz Builder",
+      "done": "Done",
+      "saved": "Quiz saved. Children in the class can take it now.",
+      "empty": "No questions added yet. Start building your quiz!",
+      "remove": "Remove",
+      "typeTf": "True / False",
+      "typeMcq": "Multiple choice",
+      "questionPlaceholder": "Question text...",
+      "correctAnswer": "Correct answer",
+      "optionPlaceholder": "Option {n}",
+      "addOption": "Add Option",
+      "selectCorrect": "Select the circle next to the correct answer.",
+      "cancel": "Cancel",
+      "saveQuestion": "Save question",
+      "addMcq": "+ Add Multiple Choice",
+      "addTf": "+ Add True/False",
+      "true": "True",
+      "false": "False",
+      "fillAll": "Fill in the question and every option",
+      "saveFailed": "Failed to save question",
+      "removeFailed": "Failed to remove question"
+    },
+    "classStudents": {
+      "title": "Manage Children",
+      "subtitle": "Search and manage all children in this class.",
+      "importExcel": "Import from Excel",
+      "smartSearch": "Smart Search",
+      "searchPlaceholder": "Search by name, username...",
+      "colName": "Name",
+      "colPhone": "Phone Number",
+      "colSchool": "School",
+      "colXp": "XP",
+      "colLastActive": "Last Active",
+      "beginner": "Beginner",
+      "notAvailable": "Not available",
+      "loadFailed": "Failed to load children"
+    },
+    "importStudents": {
+      "title": "Import Children",
+      "subtitle": "Upload an Excel file to create children's accounts in bulk and add them to the class.",
+      "downloadTemplate": "Download Template",
+      "templateSheet": "Children Template",
+      "uploadTitle": "Upload Excel File",
+      "supportedFormats": "Supported formats: .xlsx",
+      "uploading": "Uploading file...",
+      "browse": "Browse & Preview",
+      "previewTitle": "Import Preview",
+      "validRows": "{count} valid rows",
+      "invalidRows": "{count} invalid rows",
+      "errorsFound": "Errors Found",
+      "rowError": "Row {row}: {errors}",
+      "listSeparator": ", ",
+      "cancel": "Cancel",
+      "executing": "Importing...",
+      "execute": "Import into Class",
+      "doneTitle": "Import Complete!",
+      "doneSummary": "Created: {successful} | Failed: {failed}",
+      "backToList": "Back to Children List",
+      "invalidFile": "Please choose a valid .xlsx file",
+      "previewFailed": "Failed to preview file",
+      "previewSuccess": "File uploaded and previewed successfully!",
+      "executeFailed": "Failed to run the import",
+      "executeSuccess": "Import completed successfully!"
+    },
+    "store": {
+      "catalogTab": "Store Catalog ({count})",
+      "queueTab": "Redemption Requests ({count})",
+      "searchCatalog": "Search store catalog...",
+      "searchQueue": "Search redemption requests...",
+      "emptyCatalog": "No items in the store yet.",
+      "emptyQueue": "No redemption requests right now.",
+      "requested": "Requested: <strong>{item}</strong> ({points} pts)",
+      "reject": "Reject",
+      "approve": "Approve",
+      "status": {
+        "pending": "Pending",
+        "approved": "Approved",
+        "fulfilled": "Fulfilled",
+        "rejected": "Rejected"
+      },
+      "type": {
+        "digital": "Digital",
+        "physical": "Physical"
+      },
+      "titleEnPlaceholder": "e.g. Coptic Cross Keychain",
+      "titleArPlaceholder": "e.g. ميدالية صليب قبطي",
+      "descriptionEn": "Description (English)",
+      "descriptionAr": "Description (Arabic)",
+      "imageUrl": "Image URL (Optional)",
+      "confirmApprove": "Confirm approval",
+      "confirmReject": "Confirm rejection",
+      "feedbackHint": "Provide feedback or instructions for the child regarding this redemption request:",
+      "feedbackPlaceholder": "e.g. Pick up at the Sunday School desk after the liturgy",
+      "submitProcess": "Confirm",
+      "fillAll": "Error: Please fill all fields!",
+      "createFailed": "Failed to create reward",
+      "approvedSuccess": "Redemption approved successfully!",
+      "rejectedSuccess": "Redemption rejected.",
+      "processFailed": "Failed to process redemption",
+      "genericError": "An error occurred"
+    },
+    "prayerRequests": {
+      "title": "Class Prayer Requests",
+      "empty": "No prayer requests yet.",
+      "private": "Private",
+      "answered": "Answered",
+      "markAnswered": "Mark Answered",
+      "replyPlaceholder": "Write a response or encouragement...",
+      "sendReply": "Send Reply",
+      "markedAnswered": "Marked as answered",
+      "markFailed": "Failed to mark as answered",
+      "replySent": "Reply sent successfully",
+      "replyFailed": "Failed to send reply",
+      "genericError": "An error occurred"
+    }
+  },
+  "priestPages": {
+    "dashboard": {
+      "title": "Executive Insights",
+      "subtitle": "Performance overview - St. Mark's Parish - {name}",
+      "openReports": "Open reports and download CSV",
+      "enrolledStudents": "Enrolled Students",
+      "attendanceRate": "Attendance Rate",
+      "totalLessons": "Total Lessons",
+      "percent": "{value}%",
+      "attendanceTrend": "Weekly Attendance (last 8 weeks)",
+      "noAttendance": "No attendance recorded in the last 8 weeks.",
+      "weekOf": "Week of {date}",
+      "upcomingEvents": "Upcoming Events",
+      "noEvents": "No upcoming events.",
+      "recentActivity": "Recent Activity Log",
+      "noActivity": "No activity to show yet."
+    },
+    "progress": {
+      "title": "Children's Progress"
+    },
+    "students": {
+      "title": "Children",
+      "count": "{count, plural, one {# child} other {# children}}",
+      "searchPlaceholder": "Search by name or username",
+      "colName": "Name",
+      "colLevel": "Level",
+      "colXp": "XP",
+      "colLastActive": "Last Active",
+      "empty": "No children found"
+    },
+    "families": {
+      "title": "Families",
+      "searchPlaceholder": "Search by family name or a family member",
+      "empty": "No families registered",
+      "father": "Father",
+      "mother": "Mother",
+      "noChildren": "No children registered",
+      "noAttendance": "No attendance",
+      "attendance": "Attendance {rate}%",
+      "listSeparator": ", "
+    },
+    "reports": {
+      "loading": "Loading…",
+      "noData": "No data available",
+      "title": "Reports",
+      "downloadCsv": "Download CSV",
+      "csvSection": "Section",
+      "csvItem": "Item",
+      "csvValue": "Value",
+      "csvGeneral": "General",
+      "csvChildrenCount": "Number of children",
+      "csvAvgAttendance": "Average attendance (8 weeks)",
+      "csvWeeklyAttendance": "Weekly attendance",
+      "csvClassAttendance": "Attendance by class",
+      "csvRetention": "Retention",
+      "csvTopStudents": "Most progressed",
+      "kpiChildren": "Children",
+      "kpiAvgAttendance": "Average Attendance",
+      "kpiPointsAwarded": "Points Awarded",
+      "kpiPointsRedeemed": "Points Redeemed",
+      "classAttendance": "Attendance by Class (8 weeks)",
+      "noClassAttendance": "No attendance recorded yet",
+      "retention": "Retention"
+    },
+    "attendance": {
+      "saveFailed": "Failed to save attendance",
+      "tabRoster": "Attendance Roster",
+      "tabScanner": "QR Check-in Scanner",
+      "selectClassOption": "-- Select Class --",
+      "colStudent": "Child",
+      "colStreak": "Streak",
+      "colStatus": "Status",
+      "loadingStudents": "Loading children...",
+      "noStudents": "No children found.",
+      "scanTitle": "Scan Child's QR Code",
+      "scanHint": "Point the camera at the child's QR code to check them in.",
+      "todayCheckIns": "Today's Check-ins",
+      "checkedInCount": "{count} checked in",
+      "noCheckIns": "No check-ins yet",
+      "noCheckInsHint": "Scan a child's QR code to record their attendance.",
+      "streakDays": "{count}-day streak",
+      "xpGain": "+{xp} XP",
+      "checkedIn": "Checked In",
+      "xpAwarded": "XP Awarded"
+    }
+  },
+  "studentPages": {
+    "leaderboard": {
+      "classTitle": "Class Leaderboard",
+      "globalTitle": "Leaderboard",
+      "subtitle": "See how you rank among your peers!",
+      "classSubtitle": "See how you rank in {className}!",
+      "rank": "Rank",
+      "student": "Child",
+      "xp": "XP",
+      "xpValue": "{xp} XP",
+      "you": "You",
+      "loading": "Loading the leaderboard...",
+      "loadError": "Couldn't load the leaderboard. Please try again.",
+      "empty": "No one is on the leaderboard yet."
+    },
+    "dashboard": {
+      "bannerSubtitle": "Complete today's lesson to earn more XP and unlock the next badge.",
+      "bannerImageAlt": "Welcome to your journey",
+      "maxLevelTitle": "You've reached the highest level! Keep shining!",
+      "currentLevel": "Level {level}",
+      "nextLevel": "Level {level}",
+      "noActivity": "No activity yet. Start a lesson or a quiz!"
+    },
+    "quizzes": {
+      "loading": "Loading quizzes...",
+      "loadError": "Couldn't load quizzes. Please try again.",
+      "notStarted": "Not started",
+      "attemptsLeft": "{count, plural, =0 {No attempts left} one {1 attempt left} other {# attempts left}}",
+      "noAttemptsLeft": "No attempts left",
+      "noQuestionsYet": "No questions yet",
+      "viewResult": "View last result",
+      "loadQuizError": "Couldn't load this quiz.",
+      "timeLimit": "Time limit: {minutes} min",
+      "noTimeLimit": "No time limit",
+      "rewardUpTo": "Earn up to +{xp} XP and +{points} points, based on your score.",
+      "startError": "Couldn't start the quiz. Please try again.",
+      "submitError": "Couldn't submit your answers. Please try again.",
+      "timeRemaining": "Time remaining",
+      "questionOf": "Question {current} of {total}",
+      "shortAnswerPlaceholder": "Type your answer here...",
+      "previous": "Previous",
+      "answeredCount": "{answered} of {total} answered",
+      "submitting": "Submitting...",
+      "loadResultError": "Couldn't load your result.",
+      "noResult": "You haven't finished this quiz yet.",
+      "notPassedTitle": "Quiz finished",
+      "resultFor": "Here is how you did on \"{title}\"",
+      "finalScore": "Final score",
+      "xpEarned": "XP earned",
+      "pointsEarned": "Points earned",
+      "reviewAnswers": "Review your answers",
+      "yourAnswer": "Your answer: {answer}",
+      "notAnswered": "Not answered",
+      "shortNotScored": "Written answers are not part of the automatic score.",
+      "explanation": "Explanation: {text}"
+    },
+    "qrCode": {
+      "title": "My Check-in QR Code",
+      "subtitle": "Show this QR code to your servant at the start of class to mark your attendance.",
+      "role": "Sunday School child",
+      "studentId": "Child ID",
+      "copyId": "Copy your ID",
+      "copied": "Copied to clipboard!",
+      "loadError": "Couldn't load your account. Please sign in again.",
+      "tipBrightness": "Turn up your screen brightness for easier scanning.",
+      "tipPrivate": "Your QR code is unique to you — don't share it.",
+      "tipReward": "Each check-in earns you +20 XP and keeps your streak going!"
+    },
+    "qr": {
+      "myCode": "My code",
+      "scanClassCode": "Scan class code"
+    },
+    "events": {
+      "title": "Events & Announcements",
+      "subtitle": "Stay connected with your church family.",
+      "upcoming": "Upcoming Events",
+      "noEvents": "No upcoming events found.",
+      "rsvpNow": "RSVP Now",
+      "cancelRsvp": "Cancel RSVP",
+      "rsvpDone": "You are signed up!",
+      "rsvpCancelled": "Your sign-up is cancelled.",
+      "rsvpFailed": "Couldn't update your sign-up. Please try again.",
+      "latestAnnouncements": "Latest Announcements",
+      "noAnnouncements": "No announcements yet.",
+      "byAuthor": "By {author} • {time}"
+    },
+    "journey": {
+      "title": "Coptic Quest – Reading Journey",
+      "subtitle": "Complete your daily scripture readings to advance along the holy path.",
+      "level": "Level",
+      "xp": "XP",
+      "streak": "Streak",
+      "dayTitle": "Day {day}: {reference}",
+      "destination": "Destination: Church",
+      "church": "The Church",
+      "nodeCompleted": "Completed & rewarded",
+      "nodeCurrent": "Today's milestone",
+      "nodeLocked": "Complete the previous day first",
+      "startReading": "Start Reading",
+      "scriptureReading": "Scripture Reading",
+      "chaptersCompleted": "{done} / {total} readings completed",
+      "versesMastered": "Verses Mastered",
+      "versesMasteredCount": "{done} / {total} verses fully memorized",
+      "badgesEarned": "Badges Earned",
+      "badgesEarnedCount": "{done} / {total} badges earned"
+    },
+    "analytics": {
+      "loadError": "Couldn't load your statistics.",
+      "title": "Statistics & Progress",
+      "subtitle": "Track your progress and achievements in Sunday School.",
+      "totalPoints": "Total Points",
+      "xp": "Experience (XP)",
+      "currentStreak": "Current Streak",
+      "daysCount": "{count, plural, one {# day} other {# days}}",
+      "currentLevel": "Current Level",
+      "attendance": "Attendance",
+      "attendanceRate": "Attendance rate",
+      "present": "Present",
+      "absent": "Absent",
+      "learning": "Learning & Performance",
+      "tasksCompleted": "Tasks completed",
+      "quizAverage": "Average quiz score",
+      "achievements": "Badges earned"
+    },
+    "badges": {
+      "count": "{unlocked} / {total} badges",
+      "empty": "No badges yet."
+    },
+    "challenges": {
+      "subtitle": "Complete daily, weekly, and seasonal objectives to earn bonus XP and redeemable points!",
+      "daily": "Daily Objectives",
+      "weekly": "Weekly Objectives",
+      "seasonal": "Seasonal Objectives",
+      "empty": "No challenges here right now.",
+      "progress": "Progress",
+      "xpReward": "+{xp} XP",
+      "pointsReward": "+{points} points",
+      "claimed": "Claimed",
+      "claim": "Claim Reward",
+      "inProgress": "In Progress",
+      "claimSuccess": "Well done! You got +{xp} XP and +{points} points for \"{title}\"."
+    },
+    "games": {
+      "subtitle": "Play games to sharpen your biblical knowledge, track your reading progress, and memorize verses.",
+      "completeRewarded": "{game} complete! You earned +{xp} XP and +{points} points!",
+      "completeNoReward": "{game} complete! You've had today's rewards for this game, but keep practising.",
+      "tabGames": "Games Hub",
+      "tabReading": "Reading Tracker",
+      "tabMemorization": "Verse Memorization",
+      "verseBuilder": "Verse Builder",
+      "verseBuilderDesc": "Rearrange the words of the scrambled Bible verse into the right order.",
+      "playVerseBuilder": "Play Verse Builder (+20 XP)",
+      "memoryMatch": "Saints Memory Match",
+      "memoryMatchDesc": "Flip cards and find matching pairs of saints, apostles, and prophets.",
+      "playMemoryMatch": "Play Memory Match (+30 XP)",
+      "memoryMatchInMoves": "Memory Match in {moves} moves",
+      "guessSaint": "Guess the Saint (Who Am I?)",
+      "guessSaintDesc": "Read the spiritual clues and name the Coptic saint or patriarch.",
+      "playGuessSaint": "Play Guess the Saint (+25 XP)",
+      "exitGame": "Exit Game",
+      "verseBuilderTitle": "Verse Builder: {ref}",
+      "arrangeTarget": "Your verse so far:",
+      "tapWords": "Tap the words in order:",
+      "resetBoard": "Reset Board",
+      "wrongOrder": "Oops, the order isn't right. Let's try again!",
+      "movesMatches": "Moves: {moves} | Matches: {matches}/{total}",
+      "resetGrid": "Reset Grid",
+      "whoAmI": "Who Am I? (Saint #{number})",
+      "cluesLabel": "Clues:",
+      "nextSaint": "Next Saint",
+      "finishGame": "Finish Game",
+      "correctGuess": "Correct! It's {name}!",
+      "wrongGuess": "Not quite! Try another guess.",
+      "noPlans": "No reading plans yet. Your servants will add one soon.",
+      "xpPerDay": "+10 XP for each day you read",
+      "planFinished": "Plan Finished",
+      "chaptersRead": "Readings done",
+      "chaptersChecklist": "Readings checklist:",
+      "addVerseTitle": "Add a verse to memorize",
+      "referencePlaceholder": "Reference, e.g. John 3:16",
+      "verseTextPlaceholder": "Verse text",
+      "addVerse": "Add verse",
+      "mastered": "Mastered",
+      "practiseAgain": "Practise again",
+      "knowByHeart": "I know it by heart",
+      "verse": {
+        "ref": "John 3:16",
+        "text": "For God so loved the world that he gave his only Son"
+      },
+      "cardNames": {
+        "noah": "Noah",
+        "moses": "Moses",
+        "david": "David",
+        "daniel": "Daniel",
+        "paul": "Paul",
+        "abraham": "Abraham"
+      },
+      "saintNames": {
+        "george": "St. George",
+        "mark": "St. Mark",
+        "anthony": "St. Anthony",
+        "mina": "St. Mina",
+        "paulHermit": "St. Paul the Hermit",
+        "athanasius": "St. Athanasius",
+        "bishoy": "St. Bishoy"
+      },
+      "clues": {
+        "george1": "I was a Roman soldier.",
+        "george2": "I defeated a dragon that stands for evil.",
+        "george3": "My feast day is celebrated with great joy.",
+        "anthony1": "I am the Father of Monasticism.",
+        "anthony2": "I went out to the Egyptian desert.",
+        "anthony3": "I fought spiritual battles with prayer."
+      }
+    },
+    "attendance": {
+      "title": "Attendance",
+      "subtitle": "Check in to class and earn XP!",
+      "scanCode": "Scan the class QR code",
+      "enterCode": "Or type the class code",
+      "codePlaceholder": "Code from your servant's screen",
+      "checkIn": "Check in",
+      "checkingIn": "Checking in...",
+      "checkInFailed": "Couldn't check you in. Please try again.",
+      "checkedInTitle": "You're checked in!",
+      "checkedInDesc": "Your attendance for today has been recorded.",
+      "xpReward": "+{xp} XP!",
+      "myAttendance": "My attendance",
+      "noClass": "You're not in a class yet.",
+      "noRecords": "No attendance recorded yet.",
+      "attendanceRate": "Attendance rate",
+      "attendedOf": "You attended {attended} of {total} classes"
+    },
+    "reading": {
+      "title": "Daily Bible Reading",
+      "subtitle": "Nourish your spirit every day.",
+      "streakDays": "{count, plural, one {# day streak} other {# day streak}}",
+      "noPlan": "No reading plan yet. Your servants will add one soon.",
+      "todaysReading": "Today's Reading",
+      "dayNumber": "Day {day}",
+      "planDone": "You finished this reading plan. Well done!",
+      "noDays": "This plan has no readings yet.",
+      "markCompleted": "Mark as read",
+      "saving": "Saving...",
+      "markedSuccess": "Great! Today's reading is marked as read.",
+      "overallProgress": "Overall Progress",
+      "progressText": "You've read {done} of {total} days in this plan."
+    },
+    "store": {
+      "title": "Blessing Store",
+      "subtitle": "Redeem your hard-earned points for awesome rewards!",
+      "redeemSuccess": "Reward redeemed! A servant will review your request.",
+      "redeemFailed": "Couldn't redeem this reward. Please try again.",
+      "typePhysical": "Physical",
+      "typeDigital": "Digital",
+      "empty": "No rewards in the store yet."
+    },
+    "profile": {
+      "description": "Manage your account details, change your password, and check your stats.",
+      "level": "Level {level}",
+      "levelWithTitle": "Level {level} · {title}",
+      "detailsTitle": "Profile Details",
+      "usernameHint": "Ask your servant if your username needs to change.",
+      "saving": "Saving...",
+      "profileSaved": "Your profile was updated.",
+      "changePassword": "Change Password",
+      "currentPassword": "Current password",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm new password",
+      "passwordHint": "Use at least {min} characters.",
+      "changePasswordBtn": "Change password",
+      "fillAllPassword": "Please fill in all the password fields.",
+      "passwordTooShort": "The new password needs at least {min} characters.",
+      "passwordMismatch": "The new passwords don't match.",
+      "passwordChanged": "Your password was changed."
+    },
+    "prayerRequests": {
+      "title": "Prayer Requests",
+      "subtitle": "Share your burdens with your church family.",
+      "submitTitle": "Submit a Request",
+      "placeholder": "What can we pray for?",
+      "privateLabel": "Keep this request private (only servants can see it)",
+      "submit": "Submit Request",
+      "submitSuccess": "Your prayer request was sent.",
+      "submitFailed": "Couldn't send your prayer request. Please try again.",
+      "myRequests": "My Requests",
+      "empty": "You haven't sent any requests yet.",
+      "private": "Private",
+      "answered": "Answered",
+      "servantResponse": "Servant's response:"
+    },
+    "prayers": {
+      "prayerPlaceholder": "What should we pray for?",
+      "thanksPlaceholder": "What are you thankful for?",
+      "submitting": "Submitting...",
+      "empty": "No requests in this list yet."
+    },
+    "lessons": {
+      "startFailed": "Couldn't open this lesson. Please try again.",
+      "completeFailed": "Couldn't mark this lesson as completed. Please try again.",
+      "fileUnavailable": "This file is not available.",
+      "filesCount": "{count, plural, one {# file} other {# files}}",
+      "objectives": "Lesson Objectives",
+      "attachments": "Attachments",
+      "opening": "Opening...",
+      "download": "Download",
+      "filterAll": "All",
+      "markComplete": "Mark as completed",
+      "xpValue": "+{xp} XP"
+    },
+    "tasks": {
+      "uploadFailed": "File upload failed. Please try again.",
+      "submitFailed": "Couldn't submit the task. Please try again.",
+      "notStarted": "Not started",
+      "defaultInstructions": "Complete the assignment as your servant described.",
+      "dropFile": "Drag & drop your file here, or click to browse",
+      "uploading": "Uploading file...",
+      "uploaded": "File uploaded successfully"
+    }
   }
 }

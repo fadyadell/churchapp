@@ -1,5 +1,5 @@
 // ============================================
-// newsl w nwasl ll sama Constants
+// Nwesl w Nwasl ll Sama Constants
 // ============================================
 
 /**
@@ -7,6 +7,7 @@
  */
 export const LOCALES = {
   en: { label: 'English', dir: 'ltr' as const },
+  // Each language is labelled in its own script on purpose (language switcher).
   ar: { label: 'العربية', dir: 'rtl' as const },
 } as const;
 

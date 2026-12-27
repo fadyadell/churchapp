@@ -10,6 +10,7 @@ import Link from 'next/link';
 export default function LoginPage() {
   const t = useTranslations('auth');
   const tCommon = useTranslations('common');
+  const tPage = useTranslations('authPages');
   const currentLocale = useLocale();
   const router = useRouter();
   const addToast = useNotificationStore((state) => state.addToast);
@@ -35,7 +36,7 @@ export default function LoginPage() {
 
     try {
       if (!username || !password) {
-        addToast(currentLocale === 'en' ? 'Please enter both username and password' : 'يرجى إدخال اسم المستخدم وكلمة المرور', 'error');
+        addToast(tPage('login.missingFields'), 'error');
         setLoading(false);
         return;
       }
@@ -59,10 +60,10 @@ export default function LoginPage() {
           try {
             errorData = await res.json();
           } catch {
-            errorData = { message: currentLocale === 'en' ? 'An error occurred during login. Please try again.' : 'حدث خطأ أثناء تسجيل الدخول. حاول مرة أخرى.' };
+            errorData = { message: tPage('login.loginError') };
           }
         } else {
-          errorData = { message: currentLocale === 'en' ? 'Server error occurred. Please try again.' : 'حدث خطأ في الخادم. حاول مرة أخرى.' };
+          errorData = { message: tPage('login.serverError') };
         }
         addToast(errorData.message || t('invalidCredentials'), 'error');
       } else {
@@ -134,17 +135,15 @@ export default function LoginPage() {
                 <path d="M12 2V22M7 7H17" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
             </div>
-            <span className="text-2xl font-black tracking-tight">{currentLocale === 'en' ? 'newsl w nwasl ll sama' : 'نوصل و نوصل للسماء'}</span>
+            <span className="text-2xl font-black tracking-tight">{tCommon('appName')}</span>
           </div>
 
           <div className="relative z-10 space-y-6 max-w-sm mt-12">
             <h2 className="text-4xl font-extrabold leading-tight">
-              {currentLocale === 'en' ? 'Continue Your Spiritual Journey' : 'أكمل مسارك الروحي'}
+              {tPage('login.heroTitle')}
             </h2>
             <p className="text-on-primary-container font-medium text-lg opacity-90 leading-relaxed">
-              {currentLocale === 'en' 
-                ? 'Join your Sunday School class, learn biblical history, and earn spiritual blessings along the way.'
-                : 'انضم لفصل مدارس الأحد، وتعلم تاريخ الكتاب المقدس، واحصل على بركات روحية في مسارك.'}
+              {tPage('login.heroText')}
             </p>
           </div>
 
@@ -153,8 +152,8 @@ export default function LoginPage() {
               <div className="flex gap-4">
                 <span className="material-symbols-outlined text-[36px] text-secondary">church</span>
                 <div>
-                  <h4 className="font-extrabold text-sm">{currentLocale === 'en' ? 'Coptic Orthodox Tradition' : 'التراث القبطي الأرثوذكسي'}</h4>
-                  <p className="text-xs opacity-80 mt-1 font-medium">{currentLocale === 'en' ? 'Rooted in the ancient faith.' : 'متجذر في الإيمان المستقيم العريق.'}</p>
+                  <h4 className="font-extrabold text-sm">{tPage('login.traditionTitle')}</h4>
+                  <p className="text-xs opacity-80 mt-1 font-medium">{tPage('login.traditionText')}</p>
                 </div>
               </div>
             </div>
@@ -184,7 +183,7 @@ export default function LoginPage() {
           {/* Role Selector */}
           <div className="mb-6">
             <label className="block text-sm font-bold text-on-surface mb-2">
-              {currentLocale === 'en' ? 'Select Role' : 'اختر الصلاحية'}
+              {tPage('selectRole')}
             </label>
             <div className="relative">
               <select
@@ -193,11 +192,11 @@ export default function LoginPage() {
                 className="w-full appearance-none bg-surface-container border border-outline-variant text-on-surface rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
                 disabled={loading}
               >
-                <option value="student">{currentLocale === 'en' ? 'Student' : 'مخدوم'}</option>
-                <option value="parent">{currentLocale === 'en' ? 'Parent' : 'ولي أمر'}</option>
-                <option value="instructor">{currentLocale === 'en' ? 'Instructor' : 'خادم'}</option>
-                <option value="admin">{currentLocale === 'en' ? 'Admin' : 'أمين خدمة'}</option>
-                <option value="priest">{currentLocale === 'en' ? 'Priest / Senior Admin' : 'كاهن'}</option>
+                <option value="student">{tPage('roles.student')}</option>
+                <option value="parent">{tPage('roles.parent')}</option>
+                <option value="instructor">{tPage('roles.instructor')}</option>
+                <option value="admin">{tPage('roles.admin')}</option>
+                <option value="priest">{tPage('roles.priest')}</option>
               </select>
               <div className="absolute inset-y-0 end-0 flex items-center px-4 pointer-events-none text-on-surface-variant">
                 <span className="material-symbols-outlined text-[20px]">expand_more</span>
@@ -235,7 +234,7 @@ export default function LoginPage() {
                 {t('rememberMe')}
               </label>
               <Link href="/forgot-password" className="text-secondary hover:underline">
-                {currentLocale === 'en' ? 'Forgot Password?' : 'نسيت كلمة المرور؟'}
+                {tPage('login.forgotPassword')}
               </Link>
             </div>
 

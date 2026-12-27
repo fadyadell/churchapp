@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 
-export const metadata: Metadata = {
-  title: 'Login',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('authPages');
+  return { title: t('meta.title') };
+}
 
 export default function AuthLayout({
   children,

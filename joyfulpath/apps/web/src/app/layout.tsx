@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { IBM_Plex_Sans, IBM_Plex_Sans_Arabic } from 'next/font/google';
 import { NextIntlClientProvider } from 'next-intl';
-import { getLocale, getMessages, setRequestLocale } from 'next-intl/server';
+import { getLocale, getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
 import { getDirection } from '@/lib/utils';
 import { ToastContainer } from '@/components/ui';
 import './globals.css';
@@ -20,21 +20,25 @@ const ibmPlexSansArabic = IBM_Plex_Sans_Arabic({
   weight: ['400', '500', '600', '700'],
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: 'نوصل ونوصل للسماء — مدارس الأحد للتعلم التفاعلي',
-    template: '%s | نوصل ونوصل للسماء',
-  },
-  description:
-    'An engaging gamified learning platform for Sunday School children. Learn Bible stories, earn XP, unlock badges, and climb the leaderboard!',
-  keywords: ['Sunday School', 'Bible', 'gamified learning', 'children', 'education', 'church'],
-  authors: [{ name: 'نوصل ونوصل للسماء' }],
-  openGraph: {
-    title: 'نوصل ونوصل للسماء — مدارس الأحد للتعلم التفاعلي',
-    description: 'Learn Bible stories, earn XP, unlock badges!',
-    type: 'website',
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('layout.meta');
+  const tCommon = await getTranslations('common');
+  const appName = tCommon('appName');
+  return {
+    title: {
+      default: t('title'),
+      template: `%s | ${appName}`,
+    },
+    description: t('description'),
+    keywords: ['Sunday School', 'Bible', 'gamified learning', 'children', 'education', 'church'],
+    authors: [{ name: appName }],
+    openGraph: {
+      title: t('title'),
+      description: t('ogDescription'),
+      type: 'website',
+    },
+  };
+}
 
 export default async function RootLayout({
   children,
@@ -43,7 +47,6 @@ export default async function RootLayout({
 }>) {
   const locale = await getLocale();
   setRequestLocale(locale);
-  console.log("LAYOUT LOCALE:", locale);
   const messages = await getMessages();
   const dir = getDirection(locale);
 

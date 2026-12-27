@@ -2,14 +2,14 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTranslations, useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { Button, Input, Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui';
 import { useNotificationStore } from '@/stores/notifications.store';
 
 export default function ResetPasswordPage() {
   const tCommon = useTranslations('common');
-  const currentLocale = useLocale();
+  const tPage = useTranslations('authPages');
   const router = useRouter();
   const addToast = useNotificationStore((state) => state.addToast);
   const searchParams = useSearchParams();
@@ -22,18 +22,18 @@ export default function ResetPasswordPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (password.length < 8) {
-      addToast('Password must be at least 8 characters', 'error');
+      addToast(tPage('password.minLength'), 'error');
       return;
     }
     if (password !== confirmPassword) {
-      addToast("Passwords don't match", 'error');
+      addToast(tPage('password.mismatch'), 'error');
       return;
     }
 
     setLoading(true);
     try {
       if (!token) {
-        addToast('Invalid or missing reset token', 'error');
+        addToast(tPage('reset.invalidToken'), 'error');
         setLoading(false);
         return;
       }
@@ -46,13 +46,13 @@ export default function ResetPasswordPage() {
 
       if (!res.ok) {
         const errData = await res.json();
-        throw new Error(errData.message || 'Failed to reset password');
+        throw new Error(errData.message || tPage('reset.failed'));
       }
 
-      addToast('Password successfully updated!', 'success');
+      addToast(tPage('password.updated'), 'success');
       router.push('/login');
     } catch (err: any) {
-      addToast(err.message || 'An error occurred', 'error');
+      addToast(err.message || tCommon('error'), 'error');
     } finally {
       setLoading(false);
     }
@@ -65,17 +65,17 @@ export default function ResetPasswordPage() {
         
         <CardHeader className="text-center pt-8 pb-4">
           <CardTitle className="text-2xl font-extrabold tracking-tight text-on-surface">
-            {currentLocale === 'en' ? 'Reset Password' : 'إعادة تعيين كلمة المرور'}
+            {tPage('reset.title')}
           </CardTitle>
           <CardDescription className="text-sm font-medium text-on-surface-variant/80 mt-1.5">
-            {currentLocale === 'en' ? 'Enter your new password below' : 'أدخل كلمة المرور الجديدة أدناه'}
+            {tPage('reset.subtitle')}
           </CardDescription>
         </CardHeader>
 
         <CardContent className="p-6 pt-4">
           <form onSubmit={handleSubmit} className="space-y-4">
             <Input
-              label={currentLocale === 'en' ? 'New Password' : 'كلمة المرور الجديدة'}
+              label={tPage('password.newPassword')}
               type="password"
               placeholder="••••••••"
               icon="lock"
@@ -87,7 +87,7 @@ export default function ResetPasswordPage() {
             />
 
             <Input
-              label={currentLocale === 'en' ? 'Confirm New Password' : 'تأكيد كلمة المرور الجديدة'}
+              label={tPage('password.confirmNewPassword')}
               type="password"
               placeholder="••••••••"
               icon="lock"
@@ -106,7 +106,7 @@ export default function ResetPasswordPage() {
               loading={loading}
               className="mt-6"
             >
-              {currentLocale === 'en' ? 'Update Password' : 'تحديث كلمة المرور'}
+              {tPage('reset.submit')}
             </Button>
           </form>
         </CardContent>

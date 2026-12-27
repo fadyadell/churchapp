@@ -18,6 +18,7 @@ export function MobileNav() {
   const pathname = usePathname();
   const { profile } = useUser();
   const tNav = useTranslations('nav');
+  const tLayout = useTranslations('layout');
   const [isMoreOpen, setIsMoreOpen] = useState(false);
 
   const rawRole = profile?.role as string | undefined;
@@ -177,6 +178,7 @@ export function MobileNav() {
               </h3>
               <button
                 onClick={() => setIsMoreOpen(false)}
+                aria-label={tLayout('mobileNav.close')}
                 className="p-1.5 bg-surface-container hover:bg-surface-container-high rounded-full transition-colors duration-150"
               >
                 <span className="material-symbols-outlined text-[20px] text-on-surface-variant">close</span>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui';
@@ -11,6 +11,8 @@ export default function PublicLayout({
   children: React.ReactNode;
 }) {
   const currentLocale = useLocale();
+  const t = useTranslations('publicPages');
+  const tCommon = useTranslations('common');
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [year, setYear] = useState<number | null>(null);
@@ -48,26 +50,26 @@ export default function PublicLayout({
               </svg>
             </div>
             <span className="text-2xl font-black tracking-tight text-primary">
-              {currentLocale === 'en' ? 'newsl w nwasl ll sama' : 'نوصل و نوصل للسماء'}
+              {tCommon('appName')}
             </span>
           </Link>
 
           {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center gap-8 font-black text-sm text-on-surface-variant">
             <Link href="#about" className="hover:text-primary transition-colors">
-              {currentLocale === 'en' ? 'About' : 'عن المنصة'}
+              {t('nav.about')}
             </Link>
             <Link href="#features" className="hover:text-primary transition-colors">
-              {currentLocale === 'en' ? 'Features' : 'المميزات'}
+              {t('nav.features')}
             </Link>
             <Link href="#events" className="hover:text-primary transition-colors">
-              {currentLocale === 'en' ? 'Events' : 'الفعاليات'}
+              {t('nav.events')}
             </Link>
             <Link href="#testimonials" className="hover:text-primary transition-colors">
-              {currentLocale === 'en' ? 'Reviews' : 'الآراء'}
+              {t('nav.reviews')}
             </Link>
             <Link href="#contact" className="hover:text-primary transition-colors">
-              {currentLocale === 'en' ? 'Contact' : 'تواصل معنا'}
+              {t('nav.contact')}
             </Link>
           </nav>
 
@@ -84,7 +86,7 @@ export default function PublicLayout({
             </Button>
             <Link href="/login">
               <Button variant="outline" size="sm" className="rounded-full">
-                {currentLocale === 'en' ? 'Sign In' : 'تسجيل الدخول'}
+                {t('nav.signIn')}
               </Button>
             </Link>
           </div>
@@ -93,6 +95,7 @@ export default function PublicLayout({
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="md:hidden text-on-surface flex items-center justify-center p-2 rounded-xl bg-surface-container"
+            aria-label={t('nav.toggleMenu')}
           >
             <span className="material-symbols-outlined">
               {mobileMenuOpen ? 'close' : 'menu'}
@@ -108,35 +111,35 @@ export default function PublicLayout({
               onClick={() => setMobileMenuOpen(false)}
               className="text-base font-bold text-on-surface hover:text-primary"
             >
-              {currentLocale === 'en' ? 'About' : 'عن المنصة'}
+              {t('nav.about')}
             </Link>
             <Link
               href="#features"
               onClick={() => setMobileMenuOpen(false)}
               className="text-base font-bold text-on-surface hover:text-primary"
             >
-              {currentLocale === 'en' ? 'Features' : 'المميزات'}
+              {t('nav.features')}
             </Link>
             <Link
               href="#events"
               onClick={() => setMobileMenuOpen(false)}
               className="text-base font-bold text-on-surface hover:text-primary"
             >
-              {currentLocale === 'en' ? 'Events' : 'الفعاليات'}
+              {t('nav.events')}
             </Link>
             <Link
               href="#testimonials"
               onClick={() => setMobileMenuOpen(false)}
               className="text-base font-bold text-on-surface hover:text-primary"
             >
-              {currentLocale === 'en' ? 'Reviews' : 'الآراء'}
+              {t('nav.reviews')}
             </Link>
             <Link
               href="#contact"
               onClick={() => setMobileMenuOpen(false)}
               className="text-base font-bold text-on-surface hover:text-primary"
             >
-              {currentLocale === 'en' ? 'Contact' : 'تواصل معنا'}
+              {t('nav.contact')}
             </Link>
             <hr className="border-outline-variant/60" />
             <div className="flex flex-col gap-2">
@@ -154,7 +157,7 @@ export default function PublicLayout({
               </Button>
               <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="w-full">
                 <Button variant="outline" fullWidth>
-                  {currentLocale === 'en' ? 'Sign In' : 'تسجيل الدخول'}
+                  {t('nav.signIn')}
                 </Button>
               </Link>
             </div>
@@ -174,19 +177,17 @@ export default function PublicLayout({
                 <path d="M12 2V22M7 7H17" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
             </div>
-            <span className="text-xl font-black text-on-surface">{currentLocale === 'en' ? 'newsl w nwasl ll sama' : 'نوصل و نوصل للسماء'}</span>
+            <span className="text-xl font-black text-on-surface">{tCommon('appName')}</span>
           </div>
           <p className="text-sm max-w-md mx-auto leading-relaxed">
-            {currentLocale === 'en'
-              ? 'Empowering the next generation of faith explorers with modern digital church education and gamified bible learning.'
-              : 'تمكين الجيل القادم من مستكشفي الإيمان من خلال منصة تعليمية مسيحية متطورة وألعاب لتعليم الكتاب المقدس.'}
+            {t('footer.tagline')}
           </p>
           <div className="flex justify-center gap-6 text-sm font-bold">
-            <Link href="/privacy" className="hover:text-primary">{currentLocale === 'en' ? 'Privacy Policy' : 'سياسة الخصوصية'}</Link>
-            <Link href="/terms" className="hover:text-primary">{currentLocale === 'en' ? 'Terms of Service' : 'شروط الخدمة'}</Link>
+            <Link href="/privacy" className="hover:text-primary">{t('footer.privacy')}</Link>
+            <Link href="/terms" className="hover:text-primary">{t('footer.terms')}</Link>
           </div>
           <p className="text-xs opacity-60">
-            &copy; {year || ''} {currentLocale === 'en' ? 'newsl w nwasl ll sama Sunday School. All rights reserved.' : 'مدارس الأحد نوصل و نوصل للسماء. جميع الحقوق محفوظة.'}
+            &copy; {year || ''} {t('footer.rights', { appName: tCommon('appName') })}
           </p>
         </div>
         <div className="absolute inset-0 bg-coptic-pattern opacity-[0.02] pointer-events-none" />

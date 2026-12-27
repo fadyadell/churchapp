@@ -11,5 +11,5 @@ const PRIEST_NAV = [
 ];
 
 export function PriestSidebar() {
-  return <SidebarShell items={PRIEST_NAV} roleLabel="أبونا الكاهن" />;
+  return <SidebarShell items={PRIEST_NAV} role="priest" />;
 }

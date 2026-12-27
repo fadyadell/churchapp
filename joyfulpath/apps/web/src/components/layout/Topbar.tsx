@@ -10,24 +10,13 @@ import { useNotificationStore } from '@/stores/notifications.store';
 import { useUser } from '@/hooks/useUser';
 import { NotificationBell } from '@/components/ui/NotificationBell';
 
-function timeAgo(dateStr: string, isAr: boolean): string {
-  const diff = Date.now() - new Date(dateStr).getTime();
-  const mins = Math.floor(diff / 60000);
-  const hours = Math.floor(diff / 3600000);
-  const days = Math.floor(diff / 86400000);
-
-  if (mins < 1) return isAr ? 'الآن' : 'Just now';
-  if (mins < 60) return isAr ? `منذ ${mins} دقيقة` : `${mins}m ago`;
-  if (hours < 24) return isAr ? `منذ ${hours} ساعة` : `${hours}h ago`;
-  return isAr ? `منذ ${days} يوم` : `${days}d ago`;
-}
-
 export function Topbar() {
   const { profile } = useUser();
   const router = useRouter();
   const tCommon = useTranslations('common');
   const tAuth = useTranslations('auth');
   const tGamification = useTranslations('gamification');
+  const tLayout = useTranslations('layout');
   const currentLocale = useLocale();
   const { toggleMobileSidebar } = useAppStore();
 
@@ -59,16 +48,10 @@ export function Topbar() {
   const dynamicXP = user?.total_xp || 0;
   const dynamicPoints = user?.total_points || 0;
 
-  // Role translation mapping
-  const roleTranslations: Record<string, string> = {
-    'student': 'مخدوم',
-    'admin': 'مسؤول الخدمة',
-    'parent': 'ولي أمر',
-    'instructor': 'خادم',
-    'priest': 'كاهن',
-  };
-  
-  const displayRole = user?.role ? (currentLocale === 'ar' ? roleTranslations[user.role] : user.role) : '';
+  const KNOWN_ROLES = ['student', 'admin', 'parent', 'instructor', 'priest'];
+  const displayRole = user?.role && KNOWN_ROLES.includes(user.role)
+    ? tLayout(`roles.${user.role}`)
+    : user?.role ?? '';
 
   return (
     <div className="flex flex-col relative z-20">
@@ -80,7 +63,7 @@ export function Topbar() {
             <button 
               onClick={() => toggleMobileSidebar()}
               className="p-1 rounded-md hover:bg-surface-container transition-colors"
-              aria-label="Toggle Menu"
+              aria-label={tLayout('topbar.toggleMenu')}
             >
               <span className="material-symbols-outlined text-[24px] text-on-surface">menu</span>
             </button>
@@ -146,7 +129,7 @@ export function Topbar() {
           <div className="flex items-center gap-2 sm:gap-3">
             <div className="hidden sm:flex flex-col items-end text-end leading-tight">
               <span className="text-sm font-extrabold text-on-surface">{user.display_name}</span>
-              <span className="text-[10px] uppercase font-bold tracking-wider text-on-surface-variant/80">
+              <span className="text-[10px] font-bold tracking-wider text-on-surface-variant/80">
                 {displayRole}
               </span>
             </div>
@@ -164,7 +147,7 @@ export function Topbar() {
               onClick={handleLogout}
               className="inline-flex p-2 hover:bg-surface-container rounded-full text-outline hover:text-error transition-all duration-150"
               title={tAuth('logout')}
-              aria-label="Logout"
+              aria-label={tAuth('logout')}
             >
               <span className="material-symbols-outlined text-[20px]">logout</span>
             </button>
@@ -178,7 +161,7 @@ export function Topbar() {
       <div className="md:hidden bg-secondary-container/20 border-b border-outline-variant py-1.5 px-4 overflow-hidden whitespace-nowrap text-[10px] font-bold text-on-surface">
         <div className="inline-block animate-[shimmer_15s_linear_infinite] w-full text-center">
           <span className="material-symbols-outlined text-[10px] align-middle me-1 text-secondary">auto_awesome</span>
-          آية اليوم: &quot;فَرَحًا أَفْرَحُ بِالرَّبِّ، تَبْتَهِجُ نَفْسِي بِإِلهِي...&quot; (إشعياء 61: 10)
+          {tLayout('topbar.verseOfDay')}
         </div>
       </div>
     </div>

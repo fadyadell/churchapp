@@ -1,11 +1,11 @@
 'use client';
 
-import { useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { Card, CardContent, Button } from '@/components/ui';
 import Link from 'next/link';
 
 export default function VerifyEmailPage() {
-  const currentLocale = useLocale();
+  const tPage = useTranslations('authPages');
 
   return (
     <div className="w-full relative py-6 md:py-12 max-w-lg mx-auto flex items-center justify-center">
@@ -22,26 +22,24 @@ export default function VerifyEmailPage() {
           </div>
           
           <h1 className="text-3xl font-extrabold text-on-surface relative z-10">
-            {currentLocale === 'en' ? 'Check Your Email' : 'تحقق من بريدك الإلكتروني'}
+            {tPage('verify.title')}
           </h1>
           
           <p className="text-on-surface-variant font-medium text-base md:text-lg leading-relaxed relative z-10">
-            {currentLocale === 'en' 
-              ? 'We have sent a verification link to your email address. Please click the link to verify your account and continue.' 
-              : 'لقد أرسلنا رابط تفعيل إلى عنوان بريدك الإلكتروني. يرجى النقر على الرابط لتفعيل حسابك والمتابعة.'}
+            {tPage('verify.text')}
           </p>
 
           <div className="bg-surface-container-low p-4 rounded-xl border border-outline-variant mt-4 relative z-10">
             <p className="text-sm text-on-surface font-bold flex items-center justify-center gap-2">
               <span className="material-symbols-outlined text-secondary text-[18px]">info</span>
-              {currentLocale === 'en' ? 'Didn\'t receive the email? Check your spam folder.' : 'لم تستلم البريد؟ تحقق من مجلد الرسائل غير المرغوب فيها.'}
+              {tPage('verify.spam')}
             </p>
           </div>
 
           <div className="pt-6 relative z-10">
             <Link href="/login" className="block w-full">
               <Button variant="primary" fullWidth size="lg" className="rounded-xl shadow-md font-extrabold">
-                {currentLocale === 'en' ? 'Back to Login' : 'العودة لتسجيل الدخول'}
+                {tPage('verify.backToLogin')}
               </Button>
             </Link>
           </div>

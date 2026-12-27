@@ -7,6 +7,34 @@ interface ApiOptions extends RequestInit {
   params?: Record<string, string>;
 }
 
+type ErrorKey = 'unexpected' | 'server' | 'network';
+
+// Fallback messages used when the server gives no message of its own.
+// This file is not a React component, so it reads the NEXT_LOCALE cookie
+// (Arabic is the app's default locale).
+const FALLBACK_ERRORS: Record<'ar' | 'en', Record<ErrorKey, string>> = {
+  ar: {
+    unexpected: 'حدث خطأ غير متوقع. حاول مرة أخرى.',
+    server: 'حدث خطأ في الخادم. حاول مرة أخرى.',
+    network: 'تعذر الاتصال بالخادم. تحقق من اتصالك بالإنترنت.',
+  },
+  en: {
+    unexpected: 'An unexpected error occurred. Please try again.',
+    server: 'A server error occurred. Please try again.',
+    network: 'Could not reach the server. Please check your internet connection.',
+  },
+};
+
+export function getClientLocale(): 'ar' | 'en' {
+  if (typeof document === 'undefined') return 'ar';
+  const match = document.cookie.match(/(?:^|;\s*)NEXT_LOCALE=([^;]+)/);
+  return match?.[1] === 'en' ? 'en' : 'ar';
+}
+
+function fallbackError(key: ErrorKey): string {
+  return FALLBACK_ERRORS[getClientLocale()][key];
+}
+
 export class ApiError extends Error {
   public status: number;
   public data: any;
@@ -60,14 +88,14 @@ export const apiClient = {
           try {
             errorData = await response.json();
           } catch {
-            errorData = { message: 'حدث خطأ غير متوقع. حاول مرة أخرى.' }; // Fallback Arabic error
+            errorData = { message: fallbackError('unexpected') };
           }
         } else {
           // E.g., 500 Internal Server Error in plain text
-          errorData = { message: 'حدث خطأ في الخادم. حاول مرة أخرى.' }; 
+          errorData = { message: fallbackError('server') };
         }
 
-        throw new ApiError(response.status, errorData.message || 'API Error', errorData);
+        throw new ApiError(response.status, errorData.message || fallbackError('unexpected'), errorData);
       }
 
       if (response.status === 204) {
@@ -84,7 +112,7 @@ export const apiClient = {
         throw error;
       }
       // Network errors (e.g. CORS, offline)
-      throw new ApiError(0, 'تعذر الاتصال بالخادم. تحقق من اتصالك بالإنترنت.', { originalError: error.message });
+      throw new ApiError(0, fallbackError('network'), { originalError: error.message });
     }
   },
 

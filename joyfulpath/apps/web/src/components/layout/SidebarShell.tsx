@@ -13,15 +13,28 @@ export interface NavItem {
   label?: string;
 }
 
+export type SidebarRole = 'admin' | 'priest' | 'instructor' | 'parent' | 'student';
+
+const SIDEBAR_ROLES: readonly SidebarRole[] = ['admin', 'priest', 'instructor', 'parent', 'student'];
+
 interface SidebarShellProps {
   items: NavItem[];
-  roleLabel: string;
+  /** Role whose label is shown under the app name (translated). */
+  role?: SidebarRole;
+  /** @deprecated Pass `role` instead; kept so older callers still compile. */
+  roleLabel?: string;
 }
 
-export function SidebarShell({ items, roleLabel }: SidebarShellProps) {
+export function SidebarShell({ items, role, roleLabel }: SidebarShellProps) {
   const pathname = usePathname();
   const tCommon = useTranslations('common');
   const tNav = useTranslations('nav');
+  const tLayout = useTranslations('layout');
+
+  // Prefer the explicit role; otherwise take it from the URL (/admin/..., /parent/...).
+  const firstSegment = pathname.split('/').filter(Boolean)[0] as SidebarRole | undefined;
+  const resolvedRole = role ?? (firstSegment && SIDEBAR_ROLES.includes(firstSegment) ? firstSegment : undefined);
+  const displayRoleLabel = resolvedRole ? tLayout(`sidebarRoles.${resolvedRole}`) : roleLabel ?? '';
   const [year, setYear] = useState<number | null>(null);
 
   useEffect(() => {
@@ -49,7 +62,7 @@ export function SidebarShell({ items, roleLabel }: SidebarShellProps) {
   };
 
   return (
-    <aside className="w-64 bg-surface-container-low border-s border-outline-variant/50 flex flex-col h-screen fixed end-0 top-0 z-30 shadow-elevated">
+    <aside className="w-64 bg-surface-container-low border-e border-outline-variant/50 flex flex-col h-screen fixed start-0 top-0 z-30 shadow-elevated">
       {/* Logo */}
       <div className="h-16 flex items-center px-4 border-b border-outline-variant/40 gap-3 bg-surface-container-lowest">
         <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center shadow-sm shrink-0">
@@ -59,9 +72,9 @@ export function SidebarShell({ items, roleLabel }: SidebarShellProps) {
         </div>
         <div className="flex flex-col min-w-0">
           <span className="text-sm font-black text-primary truncate leading-tight">
-            نوصل ونوصل للسماء
+            {tCommon('appName')}
           </span>
-          <span className="text-[10px] font-semibold text-on-surface-variant">{roleLabel}</span>
+          <span className="text-[10px] font-semibold text-on-surface-variant">{displayRoleLabel}</span>
         </div>
       </div>
 
@@ -69,12 +82,7 @@ export function SidebarShell({ items, roleLabel }: SidebarShellProps) {
       <nav className="flex-1 py-3 overflow-y-auto px-2 space-y-0.5">
         {items.map((item) => {
           const active = isActive(item.href);
-          let label: string;
-          try {
-            label = item.label || tNav(item.key);
-          } catch {
-            label = item.label || item.key;
-          }
+          const label = item.label || tNav(item.key);
           return (
             <Link
               key={item.key}
@@ -111,13 +119,13 @@ export function SidebarShell({ items, roleLabel }: SidebarShellProps) {
           className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold text-error hover:bg-error/10 transition-all"
         >
           <span className="material-symbols-outlined text-[20px]">logout</span>
-          {(() => { try { return tCommon('logout'); } catch { return 'تسجيل الخروج'; } })()}
+          {tCommon('logout')}
         </button>
       </div>
 
       {/* Footer */}
       <div className="px-4 py-2 border-t border-outline-variant/30 flex items-center justify-between text-[10px] text-outline">
-        <span>© {year || ''} نوصل للسماء</span>
+        <span>{tLayout('sidebar.copyright', { year: year ?? '' })}</span>
         <span>v2.1.0</span>
       </div>
     </aside>

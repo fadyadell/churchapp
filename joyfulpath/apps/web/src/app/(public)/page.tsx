@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -9,8 +9,9 @@ import { Button, Card, CardContent } from '@/components/ui';
 
 
 export default function LandingPage() {
-  console.log("PUBLIC PAGE RENDERED");
-  const currentLocale = useLocale();
+  const t = useTranslations('publicPages.home');
+  const tCommon = useTranslations('common');
+  const appName = tCommon('appName');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
   const [name, setName] = useState('');
@@ -29,54 +30,42 @@ export default function LandingPage() {
     }, 3000);
   };
 
+  // NOTE: the events, announcements, testimonials and statistics below are
+  // example marketing content. The API's /events and /announcements routes
+  // need a signed-in user, so they cannot be loaded on this public page.
   const features = [
-    { icon: 'event_available', title: 'Attendance Tracking', titleAr: 'متابعة حضور مدارس الأحد', desc: 'Realtime session roster management for servants.', descAr: 'إدارة كشوف حضور الفصول الدراسية للخادم بشكل فوري.' },
-    { icon: 'qr_code_scanner', title: 'QR Check-In', titleAr: 'تسجيل الحضور بالباركود', desc: 'Secure, fast child check-in scanning on mobile devices.', descAr: 'تسجيل حضور سريع وآمن للمخدومين عن طريق مسح رمز الاستجابة السريع.' },
-    { icon: 'library_books', title: 'Interactive Lessons', titleAr: 'مناهج دروس تفاعلية', desc: 'Rich content with audio bible verses, videos, and PDFs.', descAr: 'محتوى غني بالآيات المسموعة، الفيديوهات التعليمية وملفات القراءة.' },
-    { icon: 'sports_esports', title: 'Spiritual Tasks', titleAr: 'مهام روحية تفاعلية', desc: 'Earn points and level up by answering fun scripture quizzes.', descAr: 'اجمع النقاط وارتقِ في المستويات عند إجابة مسابقات تفاعلية شيقة.' },
-    { icon: 'family_restroom', title: 'Parent Portal', titleAr: 'بوابة أولياء الأمور', desc: 'Keep track of children progress, attendance, and achievements.', descAr: 'متابعة مباشرة لأولياء الأمور لنسب حضور أبنائهم وإنجازاتهم.' },
-    { icon: 'military_tech', title: 'Blessings Store', titleAr: 'متجر البركات', desc: 'Redeem points for digital titles, avatar frames, and books.', descAr: 'استبدل النقاط بألقاب فخرية للحساب، إطارات للصور الرمزية وبركات عينية.' }
+    { key: 'attendance', icon: 'event_available' },
+    { key: 'qr', icon: 'qr_code_scanner' },
+    { key: 'lessons', icon: 'library_books' },
+    { key: 'tasks', icon: 'sports_esports' },
+    { key: 'parents', icon: 'family_restroom' },
+    { key: 'store', icon: 'military_tech' },
   ];
 
-  const upcomingEvents = [
-    { title: 'Summer Camp 2026: Youth Walk', titleAr: 'معسكر الشباب الصيفي: مسار القوة', date: 'July 15 - July 18', type: 'Camp', location: 'Saint Mary Center' },
-    { title: 'Scripture Memorization Challenge', titleAr: 'تحدي حفظ آيات الإنجيل الكبرى', date: 'August 1 - August 5', type: 'Spiritual', location: 'Church Hall' },
-    { title: 'Historical Saints Trip', titleAr: 'رحلة استكشاف مسار القديسين التاريخي', date: 'September 12', type: 'Trip', location: 'Desert Monasteries' }
-  ];
+  const upcomingEvents = ['camp', 'memorization', 'saintsTrip'];
 
-  const announcements = [
-    { title: 'New Sunday School Curriculum', titleAr: 'منهج مدارس الأحد الجديد', date: 'Oct 1', desc: 'We have updated our lessons to align with the new Synod curriculum.', descAr: 'تم تحديث المناهج لتتوافق مع مقررات المجمع المقدس الجديدة.' },
-    { title: 'Parents Meeting', titleAr: 'اجتماع أولياء الأمور', date: 'Oct 5', desc: 'Join us after the Divine Liturgy to discuss the new platform features.', descAr: 'انضموا إلينا بعد القداس الإلهي لمناقشة مميزات المنصة الجديدة.' },
-    { title: 'Saint Mary Fast Starts', titleAr: 'بدء صوم العذراء مريم', date: 'Aug 7', desc: 'Daily masses and evening praises during the holy fast.', descAr: 'قداسات يومية وتسبحة عشية خلال فترة الصوم المقدس.' }
-  ];
+  const announcements = ['curriculum', 'parentsMeeting', 'fast'];
 
-  const testimonials = [
-    { quote: "newsl w nwasl ll sama turned Sunday school into an exciting adventure. I love earning badges!", author: "Jonathan, Child (11 yo)", authorAr: "جون، مخدوم (11 سنة)" },
-    { quote: "Being able to see my child's attendance and quiz progress in real-time is amazing.", author: "Mary Faith, Parent", authorAr: "ماري فايث، ولي أمر" }
-  ];
+  const testimonials = ['child', 'parent'];
 
-  const faqs = [
-    { q: 'How do I register my child?', qAr: 'كيف أسجل طفلي؟', a: 'You can create a Parent account and then add your child from your dashboard.', aAr: 'يمكنك إنشاء حساب ولي أمر ثم إضافة طفلك من لوحة التحكم الخاصة بك.' },
-    { q: 'Can servants track attendance offline?', qAr: 'هل يمكن للخدام تسجيل الحضور بدون إنترنت؟', a: 'Yes! The PWA supports offline QR scanning that syncs when you reconnect.', aAr: 'نعم! التطبيق يدعم مسح الباركود بدون إنترنت ويقوم بالمزامنة عند الاتصال مجدداً.' },
-    { q: 'How does the Blessings Store work?', qAr: 'كيف يعمل متجر البركات؟', a: 'Students earn points from quizzes and tasks, which they can redeem for physical or digital rewards chosen by the church.', aAr: 'يجمع المخدومون النقاط من المهام والاختبارات، ويستبدلونها بمكافآت عينية أو رقمية تحددها الكنيسة.' },
-  ];
+  const faqs = ['register', 'offline', 'store'];
 
   const toggleFaq = (index: number) => {
     setOpenFaqIndex(openFaqIndex === index ? null : index);
   };
 
   const statistics = [
-    { label: 'Students', labelAr: 'مخدوم', value: '500+', icon: 'school' },
-    { label: 'Servants', labelAr: 'خادم', value: '50+', icon: 'group' },
-    { label: 'Lessons', labelAr: 'درس', value: '120+', icon: 'menu_book' },
-    { label: 'Badges Earned', labelAr: 'شارة منجزة', value: '2k+', icon: 'workspace_premium' }
+    { key: 'students', value: '500+', icon: 'school' },
+    { key: 'servants', value: '50+', icon: 'group' },
+    { key: 'lessons', value: '120+', icon: 'menu_book' },
+    { key: 'badges', value: '2k+', icon: 'workspace_premium' },
   ];
 
   const galleryImages = [
-    { src: 'https://images.unsplash.com/photo-1540479859555-17af45c78602?w=500&q=80', alt: 'Sunday School Children', altAr: 'أطفال مدارس الأحد' },
-    { src: 'https://images.unsplash.com/photo-1511632765486-a01980e01a18?w=500&q=80', alt: 'Church Event', altAr: 'حدث كنسي' },
-    { src: 'https://images.unsplash.com/photo-1601142634808-38923eb7c560?w=500&q=80', alt: 'Bible Study', altAr: 'دراسة الكتاب' },
-    { src: 'https://images.unsplash.com/photo-1529070538774-1843cb3265df?w=500&q=80', alt: 'Youth Group', altAr: 'اجتماع الشباب' }
+    { src: 'https://images.unsplash.com/photo-1540479859555-17af45c78602?w=500&q=80', key: 'children' },
+    { src: 'https://images.unsplash.com/photo-1511632765486-a01980e01a18?w=500&q=80', key: 'event' },
+    { src: 'https://images.unsplash.com/photo-1601142634808-38923eb7c560?w=500&q=80', key: 'bibleStudy' },
+    { src: 'https://images.unsplash.com/photo-1529070538774-1843cb3265df?w=500&q=80', key: 'youth' },
   ];
 
   const containerVariants = {
@@ -106,24 +95,22 @@ export default function LandingPage() {
               <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-5 h-5">
                 <path d="M12 2V22M7 7H17" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
-              {currentLocale === 'en' ? 'Coptic Orthodox Sunday School Platform' : 'منصة مدارس الأحد القبطية الأرثوذكسية'}
+              {t('badge')}
             </div>
             <h1 className="text-4xl md:text-6xl font-black tracking-tight leading-tight text-on-surface">
-              {currentLocale === 'en' ? 'Explore the Faith Pathway ' : 'استكشف مسار الإيمان '}
+              {t('heroTitle')}{' '}
               <span className="text-secondary">
-                {currentLocale === 'en' ? 'Together' : 'معًا'}
+                {t('heroTitleHighlight')}
               </span>
             </h1>
             <p className="text-on-surface-variant text-base md:text-lg leading-relaxed max-w-lg">
-              {currentLocale === 'en'
-                ? 'Join a premium gamified learning platform that connects children, parents, and servants for an engaging spiritual growth path.'
-                : 'انضم لمنصة تعليمية مشوقة ومبتكرة تربط بين المخدومين، أولياء الأمور وخدام الكنيسة لمسار نمو روحي فريد.'}
+              {t('heroText')}
             </p>
             <div className="flex flex-wrap gap-4 pt-4">
 
               <Link href="/login">
                 <Button variant="outline" size="lg" className="rounded-full px-8 border-secondary/50 text-secondary-container hover:bg-secondary/10">
-                  {currentLocale === 'en' ? 'Servant / Parent Login' : 'دخول الخدام / أولياء الأمور'}
+                  {t('loginCta')}
                 </Button>
               </Link>
             </div>
@@ -147,8 +134,8 @@ export default function LandingPage() {
               <div className="absolute bottom-12 start-[-20px] md:start-[-40px] bg-surface-container-lowest border border-outline-variant rounded-2xl p-4 flex items-center gap-4 shadow-xl z-20 animate-[slide-in-right_1s_ease-out]">
                 <div className="w-12 h-12 rounded-full bg-secondary/20 flex items-center justify-center text-secondary-container font-bold text-xl border border-secondary/50 shadow-[0_0_15px_rgba(201,168,76,0.4)]">⭐</div>
                 <div>
-                  <h4 className="text-sm font-extrabold text-on-surface">{currentLocale === 'en' ? 'New Badge Unlocked!' : 'حصلت على شارة جديدة!'}</h4>
-                  <p className="text-xs text-on-surface-variant font-bold text-primary">{currentLocale === 'en' ? 'Bible Scholar (+50 XP)' : 'عالم الكتاب المقدس (+50 خبرة)'}</p>
+                  <h4 className="text-sm font-extrabold text-on-surface">{t('badgeUnlocked')}</h4>
+                  <p className="text-xs text-on-surface-variant font-bold text-primary">{t('badgeName')}</p>
                 </div>
               </div>
             </div>
@@ -156,7 +143,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Weekly Verse (آية الأسبوع) */}
+      {/* Weekly Verse */}
       <section className="max-w-4xl mx-auto px-4 relative z-20 -mt-16">
         <div className="bg-surface-container-lowest rounded-3xl p-8 md:p-12 shadow-elevated border-2 border-secondary/30 relative overflow-hidden text-center">
           <div className="absolute top-0 start-0 end-0 h-1 bg-gradient-to-r from-transparent via-secondary to-transparent" />
@@ -164,14 +151,14 @@ export default function LandingPage() {
           
           <h3 className="text-secondary-container font-black tracking-widest uppercase text-sm mb-6 flex items-center justify-center gap-2">
             <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
-            {currentLocale === 'en' ? 'Verse of the Week' : 'آية الأسبوع'}
+            {t('verseTitle')}
             <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
           </h3>
           
           <blockquote className="text-2xl md:text-4xl font-extrabold text-on-surface leading-snug mb-6 relative z-10">
-            &quot;فَرَحًا أَفْرَحُ بِالرَّبِّ، تَبْتَهِجُ نَفْسِي بِإِلهِي، لأَنَّهُ قَدْ أَلْبَسَنِي ثِيَابَ الْخَلاَصِ، كَسَانِي رِدَاءَ الْبِرِّ&quot;
+            &quot;{t('verseText')}&quot;
           </blockquote>
-          <cite className="text-lg font-bold text-primary relative z-10">(إشعياء 61: 10)</cite>
+          <cite className="text-lg font-bold text-primary relative z-10">{t('verseRef')}</cite>
         </div>
       </section>
 
@@ -180,13 +167,11 @@ export default function LandingPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
           <div className="space-y-6">
             <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight text-on-surface">
-              {currentLocale === 'en' ? 'Vision & Mission' : 'رؤيتنا ورسالتنا'}
+              {t('visionTitle')}
             </h2>
             <div className="w-24 h-1.5 bg-secondary rounded-full" />
             <p className="text-on-surface-variant text-base md:text-lg leading-relaxed font-medium">
-              {currentLocale === 'en'
-                ? 'Our mission is to foster interactive learning of biblical history and Coptic Orthodox church tradition in a modern, engaging environment.'
-                : 'رسالتنا هي تعزيز التعلم التفاعلي لتاريخ الكتاب المقدس والتقاليد الكنسية القبطية الأرثوذكسية في بيئة عصرية ومشوقة.'}
+              {t('visionText')}
             </p>
           </div>
           
@@ -194,12 +179,10 @@ export default function LandingPage() {
             <div className="absolute inset-0 bg-coptic-pattern opacity-5 pointer-events-none" />
             <h3 className="text-2xl font-extrabold text-on-surface mb-4 flex items-center gap-2 relative z-10">
               <span className="material-symbols-outlined text-primary text-[28px]">import_contacts</span>
-              {currentLocale === 'en' ? 'About Sunday School' : 'عن مدارس الأحد'}
+              {t('aboutSundaySchoolTitle')}
             </h3>
             <p className="text-on-surface-variant text-base leading-relaxed font-medium relative z-10">
-              {currentLocale === 'en'
-                ? 'Sunday School was founded by St. Archdeacon Habib Girgis to preserve the Coptic faith across generations. newsl w nwasl ll sama honors this legacy by using modern technology to connect our youth with the timeless wisdom of the Church fathers.'
-                : 'تأسست مدارس الأحد على يد القديس الأرشيدياكون حبيب جرجس للحفاظ على الإيمان القبطي عبر الأجيال. تكرم نوصل و نوصل للسماء هذا التراث باستخدام التكنولوجيا الحديثة لربط شبابنا بحكمة آباء الكنيسة الخالدة.'}
+              {t('aboutSundaySchoolText', { appName })}
             </p>
           </div>
         </div>
@@ -211,10 +194,10 @@ export default function LandingPage() {
         <div className="max-w-7xl mx-auto px-4 md:px-8 relative z-10">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
             {statistics?.map((stat, idx) => (
-              <div key={idx} className="flex flex-col items-center justify-center text-center space-y-2">
+              <div key={stat.key} className="flex flex-col items-center justify-center text-center space-y-2">
                 <span className="material-symbols-outlined text-[40px] text-secondary/80">{stat.icon}</span>
                 <span className="text-3xl md:text-5xl font-black">{stat.value}</span>
-                <span className="text-sm font-bold opacity-80 uppercase tracking-wider">{currentLocale === 'en' ? stat.label : stat.labelAr}</span>
+                <span className="text-sm font-bold opacity-80 uppercase tracking-wider">{t(`stats.${stat.key}`)}</span>
               </div>
             ))}
           </div>
@@ -231,7 +214,7 @@ export default function LandingPage() {
               <span className="w-10 h-10 rounded-xl bg-secondary/20 flex items-center justify-center text-secondary-container">
                 <span className="material-symbols-outlined">person_celebrate</span>
               </span>
-              {currentLocale === 'en' ? 'Saint of the Month' : 'قديس الشهر'}
+              {t('saintTitle')}
             </h3>
             
             <Card className="border-none bg-gradient-to-br from-primary/90 to-primary-container text-on-primary shadow-elevated relative overflow-hidden">
@@ -242,16 +225,14 @@ export default function LandingPage() {
                 </div>
                 <div className="space-y-3">
                   <h4 className="text-2xl font-black text-secondary">
-                    {currentLocale === 'en' ? 'St. Pope Kyrillos VI' : 'البابا كيرلس السادس'}
+                    {t('saintName')}
                   </h4>
                   <p className="text-sm font-medium leading-relaxed opacity-90">
-                    {currentLocale === 'en' 
-                      ? 'The 116th Pope of Alexandria, known for his life of continuous prayer, miracles, and building the Saint Mina Monastery.'
-                      : 'البابا المائة والسادس عشر في سلسلة الآباء البطاركة، عُرف بحياة الصلاة المستمرة والمعجزات وتأسيس دير الشهيد مارمينا.'}
+                    {t('saintText')}
                   </p>
                   <Link href="/saints">
                     <Button variant="outline" size="sm" className="mt-2 text-on-primary border-on-primary/50 hover:bg-on-primary/10">
-                      {currentLocale === 'en' ? 'Read Full Story' : 'اقرأ القصة الكاملة'}
+                      {t('saintReadMore')}
                     </Button>
                   </Link>
                 </div>
@@ -265,19 +246,19 @@ export default function LandingPage() {
               <span className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
                 <span className="material-symbols-outlined">campaign</span>
               </span>
-              {currentLocale === 'en' ? 'Church Announcements' : 'إعلانات الكنيسة'}
+              {t('announcementsTitle')}
             </h3>
             
             <div className="space-y-4">
-              {announcements?.map((ann, idx) => (
-                <div key={idx} className="bg-surface-container-lowest p-5 rounded-2xl border border-outline-variant shadow-sm flex gap-4 hover:border-primary/50 transition-colors">
+              {announcements.map((ann) => (
+                <div key={ann} className="bg-surface-container-lowest p-5 rounded-2xl border border-outline-variant shadow-sm flex gap-4 hover:border-primary/50 transition-colors">
                   <div className="flex flex-col items-center justify-center w-14 h-14 shrink-0 rounded-xl bg-surface-container-low border border-outline-variant/60">
-                    <span className="text-xs font-black text-primary">{ann.date.split(' ')[0]}</span>
-                    <span className="text-lg font-black text-on-surface">{ann.date.split(' ')[1]}</span>
+                    <span className="text-xs font-black text-primary">{t(`announcements.${ann}.month`)}</span>
+                    <span className="text-lg font-black text-on-surface">{t(`announcements.${ann}.day`)}</span>
                   </div>
                   <div>
-                    <h4 className="text-base font-extrabold text-on-surface">{currentLocale === 'en' ? ann.title : ann.titleAr}</h4>
-                    <p className="text-xs text-on-surface-variant font-medium mt-1">{currentLocale === 'en' ? ann.desc : ann.descAr}</p>
+                    <h4 className="text-base font-extrabold text-on-surface">{t(`announcements.${ann}.title`)}</h4>
+                    <p className="text-xs text-on-surface-variant font-medium mt-1">{t(`announcements.${ann}.desc`)}</p>
                   </div>
                 </div>
               ))}
@@ -291,7 +272,7 @@ export default function LandingPage() {
       <section id="features" className="max-w-7xl mx-auto px-4 md:px-8 text-center space-y-16">
         <div className="space-y-4">
           <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight text-on-surface">
-            {currentLocale === 'en' ? 'Powerful Platform Features' : 'مميزات المنصة الشاملة'}
+            {t('featuresTitle')}
           </h2>
           <div className="w-24 h-1.5 bg-secondary mx-auto rounded-full" />
         </div>
@@ -303,18 +284,18 @@ export default function LandingPage() {
           viewport={{ once: true }}
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
         >
-          {features?.map((feat, idx) => (
-            <motion.div key={idx} variants={itemVariants}>
+          {features.map((feat) => (
+            <motion.div key={feat.key} variants={itemVariants}>
               <Card className="h-full border border-outline-variant bg-surface-container-lowest shadow-sm hover:shadow-md hover:border-primary/30 transition-all duration-200">
                 <CardContent className="p-8 text-start space-y-4">
                   <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center text-primary">
                     <span className="material-symbols-outlined text-[28px]">{feat.icon}</span>
                   </div>
                   <h4 className="text-lg font-extrabold text-on-surface">
-                    {currentLocale === 'en' ? feat.title : feat.titleAr}
+                    {t(`features.${feat.key}.title`)}
                   </h4>
                   <p className="text-sm text-on-surface-variant font-medium leading-relaxed">
-                    {currentLocale === 'en' ? feat.desc : feat.descAr}
+                    {t(`features.${feat.key}.desc`)}
                   </p>
                 </CardContent>
               </Card>
@@ -328,26 +309,26 @@ export default function LandingPage() {
         <div className="max-w-7xl mx-auto px-4 md:px-8 space-y-12">
           <div className="text-center space-y-4">
             <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight text-on-surface">
-              {currentLocale === 'en' ? 'Upcoming Events' : 'المناسبات القادمة'}
+              {t('eventsTitle')}
             </h2>
             <div className="w-24 h-1.5 bg-primary mx-auto rounded-full" />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {upcomingEvents?.map((ev, idx) => (
-              <Card key={idx} className="border border-outline-variant bg-surface-container-lowest shadow-sm overflow-hidden text-start relative group hover:-translate-y-1 transition-transform duration-300">
+            {upcomingEvents.map((ev) => (
+              <Card key={ev} className="border border-outline-variant bg-surface-container-lowest shadow-sm overflow-hidden text-start relative group hover:-translate-y-1 transition-transform duration-300">
                 <div className="absolute top-0 start-0 end-0 h-1 bg-secondary group-hover:h-2 transition-all" />
                 <CardContent className="p-6 pt-8 space-y-4">
                   <div className="flex justify-between items-center">
-                    <span className="text-[10px] uppercase font-black px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">{ev.type}</span>
-                    <span className="text-xs font-bold text-on-surface-variant bg-surface-container-high px-2 py-1 rounded-md">{ev.date}</span>
+                    <span className="text-[10px] uppercase font-black px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">{t(`events.${ev}.type`)}</span>
+                    <span className="text-xs font-bold text-on-surface-variant bg-surface-container-high px-2 py-1 rounded-md">{t(`events.${ev}.date`)}</span>
                   </div>
                   <h3 className="text-base font-extrabold text-on-surface line-clamp-2 min-h-[40px]">
-                    {currentLocale === 'en' ? ev.title : ev.titleAr}
+                    {t(`events.${ev}.title`)}
                   </h3>
                   <div className="flex items-center gap-1.5 text-xs text-on-surface-variant font-bold">
                     <span className="material-symbols-outlined text-[16px] text-tertiary">location_on</span>
-                    <span>{ev.location}</span>
+                    <span>{t(`events.${ev}.location`)}</span>
                   </div>
                 </CardContent>
               </Card>
@@ -360,17 +341,17 @@ export default function LandingPage() {
       <section id="gallery" className="max-w-7xl mx-auto px-4 md:px-8 space-y-12 mb-16">
         <div className="text-center space-y-4">
           <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight text-on-surface">
-            {currentLocale === 'en' ? 'newsl w nwasl ll sama Gallery' : 'معرض صور نوصل و نوصل للسماء'}
+            {t('galleryTitle', { appName })}
           </h2>
           <div className="w-24 h-1.5 bg-secondary mx-auto rounded-full" />
         </div>
         
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-          {galleryImages?.map((img, idx) => (
-            <div key={idx} className="aspect-square rounded-2xl overflow-hidden bg-surface-container-high relative group">
+          {galleryImages.map((img) => (
+            <div key={img.key} className="aspect-square rounded-2xl overflow-hidden bg-surface-container-high relative group">
               <Image 
                 src={img.src} 
-                alt={currentLocale === 'en' ? img.alt : img.altAr} 
+                alt={t(`gallery.${img.key}`)} 
                 fill
                 className="object-cover transition-transform duration-500 group-hover:scale-110"
                 sizes="(max-width: 768px) 50vw, 25vw"
@@ -378,7 +359,7 @@ export default function LandingPage() {
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-4 z-10">
 
                 <span className="text-white font-bold text-sm">
-                  {currentLocale === 'en' ? img.alt : img.altAr}
+                  {t(`gallery.${img.key}`)}
                 </span>
               </div>
             </div>
@@ -389,22 +370,22 @@ export default function LandingPage() {
       {/* Testimonials */}
       <section id="testimonials" className="max-w-5xl mx-auto px-4 text-center space-y-12">
         <h2 className="text-3xl md:text-4xl font-extrabold text-on-surface">
-          {currentLocale === 'en' ? 'Loved by the Congregation' : 'آراء المخدومين والخدام'}
+          {t('testimonialsTitle')}
         </h2>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          {testimonials?.map((t, idx) => (
-            <div key={idx} className="bg-surface-container-lowest p-8 rounded-3xl shadow-sm border border-outline-variant text-start relative">
+          {testimonials.map((item) => (
+            <div key={item} className="bg-surface-container-lowest p-8 rounded-3xl shadow-sm border border-outline-variant text-start relative">
               <span className="material-symbols-outlined absolute top-4 end-4 text-[48px] text-primary/10">format_quote</span>
               <p className="text-base md:text-lg italic font-medium text-on-surface-variant leading-relaxed relative z-10 mb-6">
-                &quot;{t.quote}&quot;
+                &quot;{t(`testimonials.${item}.quote`, { appName })}&quot;
               </p>
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center text-secondary-container font-black">
-                  {currentLocale === 'en' ? t.author[0] : t.authorAr[0]}
+                  {t(`testimonials.${item}.author`).charAt(0)}
                 </div>
                 <h4 className="text-sm font-black text-on-surface">
-                  {currentLocale === 'en' ? t.author : t.authorAr}
+                  {t(`testimonials.${item}.author`)}
                 </h4>
               </div>
             </div>
@@ -417,20 +398,20 @@ export default function LandingPage() {
         <div className="max-w-3xl mx-auto px-4 space-y-10">
           <div className="text-center space-y-4">
             <h2 className="text-3xl md:text-4xl font-extrabold text-on-surface">
-              {currentLocale === 'en' ? 'Frequently Asked Questions' : 'الأسئلة الشائعة'}
+              {t('faqTitle')}
             </h2>
             <div className="w-24 h-1.5 bg-secondary mx-auto rounded-full" />
           </div>
 
           <div className="space-y-4">
-            {faqs?.map((faq, idx) => (
-              <div key={idx} className="bg-surface-container-lowest border border-outline-variant rounded-2xl overflow-hidden transition-all duration-200">
+            {faqs.map((faq, idx) => (
+              <div key={faq} className="bg-surface-container-lowest border border-outline-variant rounded-2xl overflow-hidden transition-all duration-200">
                 <button 
                   onClick={() => toggleFaq(idx)}
                   className="w-full flex items-center justify-between p-6 text-start hover:bg-surface-container-low transition-colors focus:outline-none"
                 >
                   <span className="text-base font-extrabold text-on-surface">
-                    {currentLocale === 'en' ? faq.q : faq.qAr}
+                    {t(`faqs.${faq}.q`)}
                   </span>
                   <span className="material-symbols-outlined text-primary transition-transform duration-300" style={{ transform: openFaqIndex === idx ? 'rotate(180deg)' : 'rotate(0deg)' }}>
                     expand_more
@@ -438,7 +419,7 @@ export default function LandingPage() {
                 </button>
                 <div className={`overflow-hidden transition-all duration-300 ease-in-out ${openFaqIndex === idx ? 'max-h-48 opacity-100' : 'max-h-0 opacity-0'}`}>
                   <p className="p-6 pt-0 text-sm font-medium text-on-surface-variant leading-relaxed">
-                    {currentLocale === 'en' ? faq.a : faq.aAr}
+                    {t(`faqs.${faq}.a`)}
                   </p>
                 </div>
               </div>
@@ -451,10 +432,10 @@ export default function LandingPage() {
       <section id="contact" className="max-w-4xl mx-auto px-4 text-center space-y-10 pb-10">
         <div className="space-y-4">
           <h2 className="text-3xl md:text-4xl font-extrabold text-on-surface">
-            {currentLocale === 'en' ? 'Get In Touch' : 'تواصل معنا'}
+            {t('contact.title')}
           </h2>
           <p className="text-base text-on-surface-variant font-medium">
-            {currentLocale === 'en' ? 'Have questions about registration or features? Send us a message.' : 'لديك استفسار عن التسجيل أو المنصة؟ راسلنا فوراً.'}
+            {t('contact.subtitle')}
           </p>
         </div>
 
@@ -462,20 +443,20 @@ export default function LandingPage() {
           
           <div className="md:w-1/2 p-6 md:p-8 text-start space-y-6">
             <h3 className="text-2xl font-black text-on-surface">
-              {currentLocale === 'en' ? 'Send Message' : 'إرسال رسالة'}
+              {t('contact.formTitle')}
             </h3>
             <form onSubmit={handleContactSubmit} className="space-y-4">
               <div>
-                <input type="text" required placeholder={currentLocale === 'en' ? 'Your Name' : 'الاسم الكامل'} value={name} onChange={(e) => setName(e.target.value)} className="w-full h-12 px-4 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface focus:outline-none focus:border-primary text-sm font-bold" />
+                <input type="text" required placeholder={t('contact.namePlaceholder')} value={name} onChange={(e) => setName(e.target.value)} className="w-full h-12 px-4 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface focus:outline-none focus:border-primary text-sm font-bold" />
               </div>
               <div>
-                <input type="email" required placeholder={currentLocale === 'en' ? 'Email Address' : 'البريد الإلكتروني'} value={email} onChange={(e) => setEmail(e.target.value)} className="w-full h-12 px-4 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface focus:outline-none focus:border-primary text-sm font-bold" />
+                <input type="email" required placeholder={t('contact.emailPlaceholder')} value={email} onChange={(e) => setEmail(e.target.value)} className="w-full h-12 px-4 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface focus:outline-none focus:border-primary text-sm font-bold" />
               </div>
               <div>
-                <textarea required rows={4} placeholder={currentLocale === 'en' ? 'Your Message...' : 'اكتب رسالتك هنا...'} value={message} onChange={(e) => setMessage(e.target.value)} className="w-full p-4 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface focus:outline-none focus:border-primary text-sm font-bold resize-none" />
+                <textarea required rows={4} placeholder={t('contact.messagePlaceholder')} value={message} onChange={(e) => setMessage(e.target.value)} className="w-full p-4 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface focus:outline-none focus:border-primary text-sm font-bold resize-none" />
               </div>
               <Button type="submit" variant="primary" fullWidth size="lg" disabled={submitted} className="rounded-xl shadow-md">
-                {submitted ? (currentLocale === 'en' ? 'Sent successfully!' : 'تم الإرسال بنجاح!') : (currentLocale === 'en' ? 'Send Message' : 'إرسال الرسالة')}
+                {submitted ? t('contact.sent') : t('contact.send')}
               </Button>
             </form>
           </div>
@@ -488,8 +469,8 @@ export default function LandingPage() {
                 <span className="material-symbols-outlined text-[24px]">location_on</span>
               </div>
               <div>
-                <h4 className="text-base font-black text-on-surface">{currentLocale === 'en' ? 'Church Address' : 'عنوان الكنيسة'}</h4>
-                <p className="text-sm font-medium text-on-surface-variant mt-1">123 St. Mark Way, Cairo, Egypt</p>
+                <h4 className="text-base font-black text-on-surface">{t('contact.addressTitle')}</h4>
+                <p className="text-sm font-medium text-on-surface-variant mt-1">{t('contact.address')}</p>
               </div>
             </div>
             
@@ -498,7 +479,7 @@ export default function LandingPage() {
                 <span className="material-symbols-outlined text-[24px]">mail</span>
               </div>
               <div>
-                <h4 className="text-base font-black text-on-surface">{currentLocale === 'en' ? 'Email Us' : 'البريد الإلكتروني'}</h4>
+                <h4 className="text-base font-black text-on-surface">{t('contact.emailTitle')}</h4>
                 <p className="text-sm font-medium text-on-surface-variant mt-1">sundayschool@nwaslsama.org</p>
               </div>
             </div>
@@ -508,8 +489,8 @@ export default function LandingPage() {
                 <span className="material-symbols-outlined text-[24px]">call</span>
               </div>
               <div>
-                <h4 className="text-base font-black text-on-surface">{currentLocale === 'en' ? 'Call Us' : 'اتصل بنا'}</h4>
-                <p className="text-sm font-medium text-on-surface-variant mt-1">+20 12 3456 7890</p>
+                <h4 className="text-base font-black text-on-surface">{t('contact.callTitle')}</h4>
+                <p className="text-sm font-medium text-on-surface-variant mt-1" dir="ltr">+20 12 3456 7890</p>
               </div>
             </div>
 

@@ -1,4 +1,7 @@
+'use client';
+
 import React from 'react';
+import { useTranslations } from 'next-intl';
 import { Card, CardContent, Button } from '@/components/ui';
 
 export interface ChurchEvent {
@@ -29,6 +32,10 @@ export function EventCard({
   actionVariant = 'primary',
   locale = 'en'
 }: EventCardProps) {
+  const tEvents = useTranslations('events');
+  const knownTypes = ['camp', 'service', 'training', 'ceremony', 'other'];
+  const typeKey = event.type?.toLowerCase();
+  const typeLabel = typeKey && knownTypes.includes(typeKey) ? tEvents(typeKey) : event.type;
   const dateObj = new Date(event.date);
   const day = dateObj.getDate();
   const monthStr = dateObj.toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-US', { month: 'short' });
@@ -54,7 +61,7 @@ export function EventCard({
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
               <h3 className="font-bold text-lg text-on-surface leading-tight">{event.title}</h3>
               <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-full whitespace-nowrap ${typeColors[event.type?.toLowerCase()] || 'bg-surface-container text-on-surface-variant'}`}>
-                {event.type}
+                {typeLabel}
               </span>
             </div>
             

@@ -13,5 +13,5 @@ const INSTRUCTOR_NAV = [
 ];
 
 export function InstructorSidebar() {
-  return <SidebarShell items={INSTRUCTOR_NAV} roleLabel="خادم" />;
+  return <SidebarShell items={INSTRUCTOR_NAV} role="instructor" />;
 }

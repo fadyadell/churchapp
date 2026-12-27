@@ -11,5 +11,5 @@ const PARENT_NAV = [
 ];
 
 export function ParentSidebar() {
-  return <SidebarShell items={PARENT_NAV} roleLabel="ولي أمر" />;
+  return <SidebarShell items={PARENT_NAV} role="parent" />;
 }
