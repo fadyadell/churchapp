@@ -16,6 +16,7 @@ export default function StudentTasks() {
  const tNav = useTranslations('nav');
  const tTasks = useTranslations('tasks');
  const tCommon = useTranslations('common');
+ const ts = useTranslations('studentPages.tasks');
  const addToast = useNotificationStore(s => s.addToast);
  
  
@@ -34,15 +35,16 @@ export default function StudentTasks() {
        
        const mapped = tasksData?.map((t: any) => ({
          id: t.id,
-         titleEn: t.taskTitleEn || t.titleEn || t.lesson?.title || 'Task',
-         titleAr: t.taskTitleAr || t.titleAr || t.lesson?.title || 'مهمة',
+         titleEn: t.taskTitleEn || t.titleEn || t.title || t.lesson?.title || '',
+         titleAr: t.taskTitleAr || t.titleAr || t.title || t.lesson?.title || '',
          points: t.pointsReward || 30,
          status: t.submissions && t.submissions.length > 0 ? t.submissions[0].status : 'not-started',
-         instructionsEn: t.description || 'Complete the assignment as described by your instructor.',
-         instructionsAr: 'أكمل الواجب كما وصفه لك الخادم.',
+         // The task's own description, in whatever language the servant wrote it.
+         instructionsEn: t.description || '',
+         instructionsAr: t.description || '',
          submittedFile: t.submissions && t.submissions.length > 0 && t.submissions[0].attachmentUrl ? {
             name: t.submissions[0].attachmentUrl.split('/').pop(),
-            size: 'Unknown',
+            size: '',
             type: 'application/pdf',
             url: t.submissions[0].attachmentUrl
          } : undefined,
@@ -115,7 +117,7 @@ export default function StudentTasks() {
  });
  } catch (err) {
  console.error('Upload failed:', err);
- addToast('File upload failed. Please try again.', 'error');
+ addToast(ts('uploadFailed'), 'error');
  } finally {
  setIsUploading(false);
  }
@@ -163,7 +165,7 @@ export default function StudentTasks() {
       addToast(tTasks('submitSuccess'), 'success');
     } catch (err) {
       console.error(err);
-      addToast('Failed to submit task', 'error');
+      addToast(ts('submitFailed'), 'error');
     }
   };
 
@@ -216,7 +218,7 @@ export default function StudentTasks() {
  ? tTasks('statusPending')
  : isRevise
  ? tTasks('statusRevise')
- : (isAr ? 'لم يكتمل' : 'Not Started')}
+ : ts('notStarted')}
  </BadgeTag>
  <span className="text-xs font-black text-secondary">
  {tTasks('pointsValue', { points: task.points })}
@@ -228,7 +230,7 @@ export default function StudentTasks() {
  {title}
  </CardTitle>
  <p className="text-xs text-on-surface-variant leading-relaxed">
- <strong>{tTasks('instructions')}:</strong> {instructions}
+ <strong>{tTasks('instructions')}:</strong> {instructions || ts('defaultInstructions')}
  </p>
  </div>
 
@@ -333,7 +335,7 @@ export default function StudentTasks() {
  cloud_upload
  </span>
  <p className="text-sm font-bold text-on-surface mt-2">
- {isAr ? 'اسحب الملف هنا أو اضغط لاختيار ملف' : 'Drag & drop your file here, or click to browse'}
+ {ts('dropFile')}
  </p>
  <p className="text-[11px] text-on-surface-variant mt-1">
  {tTasks('uploadFile')}
@@ -346,7 +348,7 @@ export default function StudentTasks() {
  <div className="p-4 bg-surface-container rounded-xl border border-outline-variant/60 space-y-3">
  <div className="flex items-center gap-3">
  <span className="material-symbols-outlined text-[20px] text-primary animate-spin">progress_activity</span>
- <span className="text-xs font-bold text-on-surface">{isAr ? 'جاري رفع الملف...' : 'Uploading file...'}</span>
+ <span className="text-xs font-bold text-on-surface">{ts('uploading')}</span>
  </div>
  <ProgressBar value={Math.min(uploadProgress, 100)} size="sm" />
  <p className="text-[10px] text-on-surface-variant text-end font-bold">{Math.min(Math.round(uploadProgress), 100)}%</p>
@@ -376,7 +378,7 @@ export default function StudentTasks() {
  </div>
  <div className="flex items-center gap-1.5 text-xs font-bold text-tertiary">
  <span className="material-symbols-outlined text-[14px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
- {isAr ? 'تم رفع الملف بنجاح' : 'File uploaded successfully'}
+ {ts('uploaded')}
  </div>
  </div>
  )}

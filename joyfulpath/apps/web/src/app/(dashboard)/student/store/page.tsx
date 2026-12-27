@@ -8,6 +8,7 @@ import { useTranslations, useLocale } from 'next-intl';
 
 export default function StudentStorePage() {
   const t = useTranslations('store');
+  const ts = useTranslations('studentPages.store');
   const locale = useLocale();
   const [rewards, setRewards] = useState<any[]>([]);
   const [points, setPoints] = useState(0);
@@ -38,11 +39,16 @@ export default function StudentStorePage() {
     loadData();
   }, []);
 
+  const titleOf = (r: any) => (locale === 'ar' ? r.titleAr || r.title : r.title) || '';
+  const costOf = (r: any) => Number(r.pointsCost ?? r.costPoints ?? r.points ?? 0);
+  const typeLabel = (type: string) =>
+    type === 'physical' ? ts('typePhysical') : type === 'digital' ? ts('typeDigital') : type || '';
+
   const handleRedeem = async (rewardId: string) => {
     try {
       const res = await fetch(`/api/store/redeem/${rewardId}`, { method: 'POST' });
       if (res.ok) {
-        addToast('Reward redeemed successfully! It will be reviewed by an instructor.', 'success');
+        addToast(ts('redeemSuccess'), 'success');
         // Refresh points
         const userRes = await fetch('/api/users/me');
         if (userRes.ok) {
@@ -51,19 +57,19 @@ export default function StudentStorePage() {
         }
       } else {
         const data = await res.json();
-        addToast(data.message || 'Failed to redeem reward', 'error');
+        addToast(data.message || ts('redeemFailed'), 'error');
       }
     } catch (e) {
       console.error(e);
-      addToast('Error occurred', 'error');
+      addToast(ts('redeemFailed'), 'error');
     }
   };
 
   return (
     <PageTransition className="space-y-6 max-w-5xl mx-auto">
       <HeroBanner
-        title="Blessing Store"
-        subtitle="Redeem your hard-earned points for awesome rewards!"
+        title={ts('title')}
+        subtitle={ts('subtitle')}
         icon={
           <span className="material-symbols-outlined text-secondary text-[24px]" style={{ fontVariationSettings: "'FILL' 1" }}>
             shopping_bag
@@ -83,32 +89,38 @@ export default function StudentStorePage() {
             <div key={i} className="h-64 bg-surface-container-low animate-pulse rounded-2xl"></div>
           ))
         )}
+        {!isLoading && rewards.length === 0 && (
+          <p className="col-span-full text-center text-sm font-bold text-on-surface-variant py-12">{ts('empty')}</p>
+        )}
         {!isLoading && rewards?.map(reward => (
           <StaggerItem key={reward.id}>
             <Card variant="interactive" className="border border-outline-variant bg-surface-container-lowest shadow-card h-full">
               <CardContent className="p-6 text-center space-y-4">
                 <div className="w-24 h-24 bg-surface-container rounded-full mx-auto flex items-center justify-center text-primary overflow-hidden">
                   {reward.imageUrl ? (
-                    <img src={reward.imageUrl} alt={locale === 'ar' ? reward.titleAr : reward.title} className="w-full h-full object-cover" />
+                    <img src={reward.imageUrl} alt={titleOf(reward)} className="w-full h-full object-cover" />
                   ) : (
-                    <span className="material-symbols-outlined text-[48px]">{reward.icon}</span>
+                    <span className="material-symbols-outlined text-[48px]">{reward.icon || 'redeem'}</span>
                   )}
                 </div>
                 
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider bg-surface-container px-2 py-1 rounded text-on-surface-variant">{reward.type}</span>
-                  <h3 className="font-bold text-lg mt-2 text-on-surface">{locale === 'ar' ? reward.titleAr : reward.title}</h3>
+                  <span className="text-[10px] font-bold uppercase tracking-wider bg-surface-container px-2 py-1 rounded text-on-surface-variant">{typeLabel(reward.type)}</span>
+                  <h3 className="font-bold text-lg mt-2 text-on-surface">{titleOf(reward)}</h3>
+                  {(locale === 'ar' ? reward.descriptionAr || reward.description : reward.description) && (
+                    <p className="text-xs text-on-surface-variant mt-1">{locale === 'ar' ? reward.descriptionAr || reward.description : reward.description}</p>
+                  )}
                 </div>
                 
                 <div className="flex justify-center items-center gap-1 text-2xl font-black text-secondary py-2 border-y border-outline-variant/50 glow-gold">
                   <span className="material-symbols-outlined text-[24px]" style={{ fontVariationSettings: "'FILL' 1" }}>toll</span>
-                  {reward.pointsCost || reward.points}
+                  {costOf(reward)}
                 </div>
 
                 <Button 
                   fullWidth 
                   variant="primary" 
-                  disabled={points < (reward.pointsCost || reward.points)}
+                  disabled={points < costOf(reward) || reward.stock === 0}
                   onClick={() => handleRedeem(reward.id)}
                 >
                   {t('redeemBtn')}

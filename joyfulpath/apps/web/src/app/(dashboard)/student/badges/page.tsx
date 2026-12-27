@@ -46,6 +46,7 @@ export default function StudentBadges() {
   const tGamification = useTranslations('gamification');
   const tCommon = useTranslations('common');
   const tBadges = useTranslations('badges');
+  const t = useTranslations('studentPages.badges');
   const locale = useLocale();
   const isAr = locale === 'ar';
   const [selectedBadge, setSelectedBadge] = useState<Badge | null>(null);
@@ -62,7 +63,7 @@ export default function StudentBadges() {
             {tNav('badges')}
           </h1>
           <span className="text-xs font-black bg-secondary/10 text-secondary px-3 py-1.5 rounded-full border border-secondary/20">
-            {unlockedCount} / {badges.length} {tNav('badges')}
+            {t('count', { unlocked: unlockedCount, total: badges.length })}
           </span>
         </div>
         <p className="text-on-surface-variant text-sm md:text-base max-w-2xl">
@@ -72,8 +73,11 @@ export default function StudentBadges() {
 
       {/* Grid of Badges */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-6">
+        {loading && badges.length === 0 && (
+          <p className="col-span-full text-sm text-on-surface-variant">{tCommon('loading')}</p>
+        )}
         {!loading && badges.length === 0 && (
-          <p className="col-span-full text-sm text-on-surface-variant">{isAr ? 'لا توجد شارات بعد.' : 'No badges yet.'}</p>
+          <p className="col-span-full text-sm text-on-surface-variant">{t('empty')}</p>
         )}
         {badges.map((badge) => {
           const name = isAr ? badge.nameAr : badge.nameEn;
@@ -123,7 +127,7 @@ export default function StudentBadges() {
         <Modal
           isOpen={true}
           onClose={() => setSelectedBadge(null)}
-          title={tGamification('badgeUnlocked')}
+          title={selectedBadge.unlocked ? tGamification('badgeUnlocked') : tBadges('locked')}
         >
           <div className="text-center space-y-6 pt-2 select-none">
             <div
@@ -143,16 +147,16 @@ export default function StudentBadges() {
 
             <div className="space-y-2">
               <h3 className="text-xl font-black text-on-surface">
-                {tCommon('appName') !== 'newsl w nwasl ll sama' ? selectedBadge.nameAr : selectedBadge.nameEn}
+                {isAr ? selectedBadge.nameAr : selectedBadge.nameEn}
               </h3>
               <p className="text-sm text-on-surface-variant max-w-xs mx-auto leading-relaxed">
-                {tCommon('appName') !== 'newsl w nwasl ll sama' ? selectedBadge.descriptionAr : selectedBadge.descriptionEn}
+                {isAr ? selectedBadge.descriptionAr : selectedBadge.descriptionEn}
               </p>
             </div>
 
             {selectedBadge.unlocked && selectedBadge.unlockedAt && (
               <p className="text-xs text-outline font-bold">
-                {tBadges('unlockedOn', { date: new Date(selectedBadge.unlockedAt).toLocaleDateString() })}
+                {tBadges('unlockedOn', { date: new Date(selectedBadge.unlockedAt).toLocaleDateString(locale) })}
               </p>
             )}
 

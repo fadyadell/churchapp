@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Card, CardContent, CardHeader, CardTitle, Button, Input } from '@/components/ui';
 import { useApiData } from '@/hooks/useApiData';
 import { apiClient } from '@/lib/apiClient';
@@ -10,6 +10,9 @@ import { useNotificationStore } from '@/stores/notifications.store';
 export default function StudentPrayers() {
   const tCommon = useTranslations('common');
   const tNav = useTranslations('nav');
+  const tPrayers = useTranslations('prayers');
+  const t = useTranslations('studentPages.prayers');
+  const locale = useLocale();
   
   const addToast = useNotificationStore((st) => st.addToast);
   const { data, setData, reload } = useApiData<any[]>('/prayer-requests');
@@ -59,7 +62,7 @@ export default function StudentPrayers() {
             {tNav('prayers')}
           </h1>
           <p className="text-on-surface-variant text-sm">
-            Submit prayer requests, thank God for blessings, and pray for your brothers and sisters.
+            {tPrayers('description')}
           </p>
         </div>
       </div>
@@ -70,13 +73,13 @@ export default function StudentPrayers() {
           <CardHeader>
             <CardTitle className="text-lg font-bold flex items-center gap-2">
               <span className="material-symbols-outlined text-primary">add_circle</span>
-              New Request
+              {tPrayers('newRequest')}
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-0">
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
-                <label className="text-xs font-bold text-on-surface-variant">Type</label>
+                <label className="text-xs font-bold text-on-surface-variant">{tPrayers('type')}</label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -87,7 +90,7 @@ export default function StudentPrayers() {
                         : 'border-outline-variant hover:bg-surface-container text-on-surface'
                     }`}
                   >
-                    Prayer Request
+                    {tPrayers('prayerRequest')}
                   </button>
                   <button
                     type="button"
@@ -98,27 +101,27 @@ export default function StudentPrayers() {
                         : 'border-outline-variant hover:bg-surface-container text-on-surface'
                     }`}
                   >
-                    Thanksgiving
+                    {tPrayers('thanksgiving')}
                   </button>
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-on-surface-variant">Your Message</label>
+                <label className="text-xs font-bold text-on-surface-variant">{tPrayers('yourMessage')}</label>
                 <textarea
                   required
                   rows={4}
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
-                  placeholder={type === 'prayer' ? 'What should we pray for?' : 'What are you thankful for?'}
+                  placeholder={type === 'prayer' ? t('prayerPlaceholder') : t('thanksPlaceholder')}
                   className="w-full text-sm p-3 rounded-xl border border-outline-variant bg-surface-container-lowest focus:outline-none focus:border-primary transition-all resize-none"
                 />
               </div>
 
               <div className="flex items-center justify-between p-3 rounded-xl bg-surface-container-low border border-outline-variant/60">
                 <div className="flex flex-col">
-                  <span className="text-xs font-bold text-on-surface">Private Request</span>
-                  <span className="text-[10px] text-on-surface-variant">Only visible to you and servants</span>
+                  <span className="text-xs font-bold text-on-surface">{tPrayers('privateRequest')}</span>
+                  <span className="text-[10px] text-on-surface-variant">{tPrayers('privateRequestDesc')}</span>
                 </div>
                 <input
                   type="checkbox"
@@ -137,7 +140,7 @@ export default function StudentPrayers() {
                 icon="send"
                 iconPosition="end"
               >
-                {isSubmitting ? 'Submitting...' : 'Submit Request'}
+                {isSubmitting ? t('submitting') : tPrayers('submitRequest')}
               </Button>
             </form>
           </CardContent>
@@ -156,7 +159,7 @@ export default function StudentPrayers() {
               }`}
             >
               <span className="material-symbols-outlined text-[18px]">public</span>
-              All Prayers ({publicPrayers.length})
+              {tPrayers('allPrayers', { count: publicPrayers.length })}
             </button>
             <button
               onClick={() => setActiveTab('my')}
@@ -167,7 +170,7 @@ export default function StudentPrayers() {
               }`}
             >
               <span className="material-symbols-outlined text-[18px]">volunteer_activism</span>
-              My Requests ({myPrayers.length})
+              {tPrayers('myRequests', { count: myPrayers.length })}
             </button>
           </div>
 
@@ -176,7 +179,7 @@ export default function StudentPrayers() {
             {(activeTab === 'all' ? publicPrayers : myPrayers).length === 0 ? (
               <div className="p-8 text-center bg-surface-container-lowest border border-outline-variant rounded-2xl">
                 <span className="material-symbols-outlined text-[48px] text-outline mb-2">sentiment_satisfied</span>
-                <p className="text-sm font-bold text-on-surface-variant">No request matching this category yet.</p>
+                <p className="text-sm font-bold text-on-surface-variant">{t('empty')}</p>
               </div>
             ) : (
               (activeTab === 'all' ? publicPrayers : myPrayers)?.map((p) => (
@@ -187,14 +190,14 @@ export default function StudentPrayers() {
                         <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs ${
                           p.type === 'prayer' ? 'bg-primary/10 text-primary' : 'bg-success/10 text-success'
                         }`}>
-                          {p.studentName[0]}
+                          {(p.studentName || '?')[0]}
                         </div>
                         <div>
                           <h4 className="text-sm font-extrabold text-on-surface">
-                            {p.studentName} {p.isPrivate && <span className="text-[10px] bg-outline-variant text-outline px-1.5 py-0.5 rounded ms-1 font-normal">Private</span>}
+                            {p.studentName} {p.isPrivate && <span className="text-[10px] bg-outline-variant text-outline px-1.5 py-0.5 rounded ms-1 font-normal">{tPrayers('privateLabel')}</span>}
                           </h4>
                           <span className="text-[10px] text-on-surface-variant">
-                            {new Date(p.createdAt).toLocaleDateString()}
+                            {new Date(p.createdAt).toLocaleDateString(locale)}
                           </span>
                         </div>
                       </div>
@@ -203,7 +206,7 @@ export default function StudentPrayers() {
                           ? 'bg-blue-50 text-blue-600 border border-blue-200'
                           : 'bg-emerald-50 text-emerald-600 border border-emerald-200'
                       }`}>
-                        {p.type === 'prayer' ? 'Prayer Request' : 'Thanksgiving'}
+                        {p.type === 'prayer' ? tPrayers('prayerRequest') : tPrayers('thanksgiving')}
                       </span>
                     </div>
 
@@ -216,7 +219,7 @@ export default function StudentPrayers() {
                       <div className="p-4 rounded-xl bg-primary-container/20 border border-primary/20 space-y-2">
                         <div className="flex items-center gap-1 text-primary">
                           <span className="material-symbols-outlined text-[16px]">reply</span>
-                          <span className="text-xs font-black">Servant Response</span>
+                          <span className="text-xs font-black">{tPrayers('servantResponse')}</span>
                         </div>
                         <p className="text-xs font-bold text-on-surface leading-relaxed">
                           {p.response}
@@ -234,17 +237,17 @@ export default function StudentPrayers() {
                           <span className="material-symbols-outlined text-[18px]" style={{ fontVariationSettings: "'FILL' 1" }}>
                             favorite
                           </span>
-                          Amen ({p.prayedCount})
+                          {tPrayers('amen', { count: p.prayedCount ?? 0 })}
                         </button>
                       </div>
                       
                       {p.isPrayedFor ? (
                         <div className="flex items-center gap-1 text-success text-xs font-extrabold select-none">
                           <span className="material-symbols-outlined text-[18px]">check_circle</span>
-                          Prayed For
+                          {tPrayers('prayedFor')}
                         </div>
                       ) : (
-                        <span className="text-[11px] text-outline font-black">Pending Response</span>
+                        <span className="text-[11px] text-outline font-black">{p.response ? '' : tPrayers('pendingResponse')}</span>
                       )}
                     </div>
                   </CardContent>

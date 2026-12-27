@@ -1,13 +1,13 @@
 'use client';
 
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import Link from 'next/link';
 import { Card, CardContent, ProgressBar, Button } from '@/components/ui';
 import { useMeJourney, useMeSummary } from '@/hooks/useApiData';
 
 export default function MyJourneyPage() {
-  const currentLocale = useLocale();
-  const tNav = useTranslations('nav');
+  const t = useTranslations('studentPages.journey');
   const { data: summary } = useMeSummary();
   const { data: journey } = useMeJourney();
   const xp = summary?.xp ?? 0;
@@ -21,6 +21,9 @@ export default function MyJourneyPage() {
   const readChapters = readingPlans.reduce((acc, p) => acc + p.chapters.filter((c) => c.read).length, 0);
   const readingProgress = totalChapters > 0 ? Math.round((readChapters / totalChapters) * 100) : 0;
   const masteredVerses = memorizedVerses.filter((v) => v.isMastered).length;
+  const badgesEarned = summary?.badges?.earned ?? 0;
+  const badgesTotal = summary?.badges?.total ?? 0;
+  const badgesPct = badgesTotal > 0 ? Math.round((badgesEarned / badgesTotal) * 100) : 0;
 
   // The map shows four days of the newest plan around the next unread day, then the destination.
   const plan = readingPlans[0];
@@ -36,12 +39,11 @@ export default function MyJourneyPage() {
   const mapNodes = [
     ...days.slice(firstIdx, firstIdx + 4).map((d, i) => ({
       id: d.day,
-      titleEn: `Day ${d.day}: ${d.reference}`,
-      titleAr: `اليوم ${d.day}: ${d.reference}`,
+      title: t('dayTitle', { day: d.day, reference: d.reference }),
       status: d.read ? 'completed' : firstIdx + i === nextIdx ? 'current' : 'locked',
       ...positions[i],
     })),
-    { id: 0, titleEn: 'Destination: Church', titleAr: 'المحطة الأخيرة: الكنيسة', status: 'destination', top: '5%', right: '45%' },
+    { id: 0, title: t('destination'), status: 'destination', top: '5%', right: '45%' },
   ];
   const [activeNode, setActiveNode] = useState<number | null>(null);
 
@@ -51,28 +53,26 @@ export default function MyJourneyPage() {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-surface-container-lowest p-6 rounded-3xl border border-outline-variant shadow-sm">
         <div>
           <h1 className="text-3xl font-black text-primary">
-            {currentLocale === 'en' ? 'Coptic Quest - Reading Journey' : 'رحلة القراءة الكنسية'}
+            {t('title')}
           </h1>
           <p className="text-sm text-outline font-medium">
-            {currentLocale === 'en'
-              ? 'Complete your daily scripture readings to advance along the holy path.'
-              : 'أكمل قراءتك اليومية لتتقدم في رحلتك الروحية نحو الكنيسة.'}
+            {t('subtitle')}
           </p>
         </div>
 
         <div className="flex items-center gap-4 bg-surface-container px-4 py-2 rounded-2xl border border-outline-variant shrink-0">
           <div className="text-center">
-            <span className="text-xs text-outline font-bold block">{currentLocale === 'en' ? 'Level' : 'المستوى'}</span>
+            <span className="text-xs text-outline font-bold block">{t('level')}</span>
             <span className="text-xl font-black text-secondary">{level}</span>
           </div>
           <div className="w-px h-8 bg-outline-variant" />
           <div className="text-center">
-            <span className="text-xs text-outline font-bold block">{currentLocale === 'en' ? 'XP' : 'النقاط'}</span>
+            <span className="text-xs text-outline font-bold block">{t('xp')}</span>
             <span className="text-xl font-black text-primary">{xp}</span>
           </div>
           <div className="w-px h-8 bg-outline-variant" />
           <div className="text-center">
-            <span className="text-xs text-outline font-bold block">{currentLocale === 'en' ? 'Streak' : 'المواظبة'}</span>
+            <span className="text-xs text-outline font-bold block">{t('streak')}</span>
             <span className="text-xl font-black text-amber-500 flex items-center justify-center gap-1">
               🔥 {streak}
             </span>
@@ -107,7 +107,7 @@ export default function MyJourneyPage() {
                 <div className="w-24 h-24 rounded-[2rem] bg-inverse-surface/10 backdrop-blur-md border-4 border-surface-variant flex items-center justify-center shadow-xl relative">
                   <span className="material-symbols-outlined text-[48px] text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>church</span>
                   <div className="absolute -bottom-3 right-1/2 translate-x-1/2 bg-surface-container-lowest text-primary font-bold text-xs px-3 py-1 rounded-full border-2 border-surface-variant shadow-sm whitespace-nowrap">
-                    {currentLocale === 'en' ? 'The Church' : 'الكنيسة'}
+                    {t('church')}
                   </div>
                 </div>
               </div>
@@ -143,19 +143,17 @@ export default function MyJourneyPage() {
               {(activeNode === node.id || isCurrent) && (
                 <div className="glass-panel px-4 py-3 rounded-2xl shadow-lg flex flex-col border-2 border-primary/20 bg-surface-container-lowest/95 z-40 max-w-xs">
                   <span className="text-xs font-black text-primary mb-1">
-                    {currentLocale === 'en' ? node.titleEn : node.titleAr}
+                    {node.title}
                   </span>
                   <p className="text-xs text-outline font-medium">
-                    {isCompleted 
-                      ? (currentLocale === 'en' ? 'Completed & Rewarded' : 'تم القراءة والحصول على المكافأة') 
-                      : isCurrent 
-                      ? (currentLocale === 'en' ? 'Current Active Milestone' : 'المحطة النشطة اليوم') 
-                      : (currentLocale === 'en' ? 'Complete previous day first' : 'أكمل قراءة اليوم السابق أولاً')}
+                    {isCompleted ? t('nodeCompleted') : isCurrent ? t('nodeCurrent') : t('nodeLocked')}
                   </p>
                   {isCurrent && (
-                    <Button size="sm" className="mt-2 text-xs font-bold rounded-xl shadow-md">
-                      {currentLocale === 'en' ? 'Start Reading' : 'ابدأ القراءة الآن'}
-                    </Button>
+                    <Link href="/student/reading" className="mt-2">
+                      <Button size="sm" className="text-xs font-bold rounded-xl shadow-md">
+                        {t('startReading')}
+                      </Button>
+                    </Link>
                   )}
                 </div>
               )}
@@ -174,14 +172,14 @@ export default function MyJourneyPage() {
                   <span className="material-symbols-outlined">menu_book</span>
                 </div>
                 <h3 className="font-extrabold text-on-surface text-base">
-                  {currentLocale === 'en' ? 'Scripture Reading' : 'قراءة الكتاب المقدس'}
+                  {t('scriptureReading')}
                 </h3>
               </div>
-              <span className="text-xs font-black text-primary bg-primary/10 px-2.5 py-1 rounded-full">{readingProgress}%</span>
+              <span className="text-xs font-black text-primary bg-primary/10 px-2.5 py-1 rounded-full" dir="ltr">{readingProgress}%</span>
             </div>
             <ProgressBar value={readingProgress} size="md" />
             <p className="text-xs text-on-surface-variant font-bold">
-              {readChapters} / {totalChapters} {currentLocale === 'en' ? 'Chapters Completed' : 'إصحاح مكتمل'}
+              {t('chaptersCompleted', { done: readChapters, total: totalChapters })}
             </p>
           </CardContent>
         </Card>
@@ -194,14 +192,14 @@ export default function MyJourneyPage() {
                   <span className="material-symbols-outlined">bookmark</span>
                 </div>
                 <h3 className="font-extrabold text-on-surface text-base">
-                  {currentLocale === 'en' ? 'Verses Mastered' : 'الآيات المحفوظة'}
+                  {t('versesMastered')}
                 </h3>
               </div>
               <span className="text-xs font-black text-amber-600 bg-amber-500/10 px-2.5 py-1 rounded-full">{masteredVerses}</span>
             </div>
             <ProgressBar value={memorizedVerses.length > 0 ? (masteredVerses / memorizedVerses.length) * 100 : 0} size="md" />
             <p className="text-xs text-on-surface-variant font-bold">
-              {masteredVerses} / {memorizedVerses.length} {currentLocale === 'en' ? 'Verses 100% Mastered' : 'آية متقنة تماماً'}
+              {t('versesMasteredCount', { done: masteredVerses, total: memorizedVerses.length })}
             </p>
           </CardContent>
         </Card>
@@ -214,14 +212,14 @@ export default function MyJourneyPage() {
                   <span className="material-symbols-outlined">workspace_premium</span>
                 </div>
                 <h3 className="font-extrabold text-on-surface text-base">
-                  {currentLocale === 'en' ? 'Badges Earned' : 'الشارات المحصلة'}
+                  {t('badgesEarned')}
                 </h3>
               </div>
-              <span className="text-xs font-black text-emerald-600 bg-emerald-500/10 px-2.5 py-1 rounded-full">2 / 4</span>
+              <span className="text-xs font-black text-emerald-600 bg-emerald-500/10 px-2.5 py-1 rounded-full" dir="ltr">{badgesEarned} / {badgesTotal}</span>
             </div>
-            <ProgressBar value={50} size="md" />
+            <ProgressBar value={badgesPct} size="md" />
             <p className="text-xs text-on-surface-variant font-bold">
-              2 / 4 {currentLocale === 'en' ? 'Badges Earned' : 'شارة محصلة'}
+              {t('badgesEarnedCount', { done: badgesEarned, total: badgesTotal })}
             </p>
           </CardContent>
         </Card>

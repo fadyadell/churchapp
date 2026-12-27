@@ -46,6 +46,7 @@ export default function StudentLessons() {
   const tLessons = useTranslations('lessons');
   const tCommon = useTranslations('common');
   const tGamification = useTranslations('gamification');
+  const t = useTranslations('studentPages.lessons');
   const addToast = useNotificationStore(s => s.addToast);
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -81,8 +82,8 @@ export default function StudentLessons() {
             id: l.id,
             titleEn: l.title,
             titleAr: l.title,
-            categoryEn: l.category || 'General',
-            categoryAr: l.category || 'عام',
+            categoryEn: l.category || '',
+            categoryAr: l.category || '',
             // API statuses use underscores (in_progress); this page uses dashes.
             status: (l.progress && l.progress.length > 0 ? String(l.progress[0].status) : 'not_started').replace('_', '-') as Lesson['status'],
             xp: l.xpReward || 50,
@@ -130,7 +131,7 @@ export default function StudentLessons() {
       setSelectedLesson({ ...lesson, status: 'in-progress' });
     } catch (err) {
       console.error(err);
-      addToast('Failed to start lesson', 'error');
+      addToast(t('startFailed'), 'error');
     }
   };
 
@@ -146,13 +147,13 @@ export default function StudentLessons() {
       addToast(tLessons('completeSuccess', { xp: lesson.xp, points: lesson.points }), 'success');
     } catch (err) {
       console.error(err);
-      addToast('Failed to complete lesson', 'error');
+      addToast(t('completeFailed'), 'error');
     }
   };
 
   const handleDownload = (file: LessonAttachment) => {
     if (!file.url) {
-      addToast(isAr ? 'هذا الملف غير متاح' : 'This file is not available', 'error');
+      addToast(t('fileUnavailable'), 'error');
       return;
     }
     setDownloadingFile(file.name);
@@ -198,7 +199,7 @@ export default function StudentLessons() {
                   : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
               }`}
             >
-              {tLessons(tab === 'all' ? 'masterYourQuest' : tab === 'completed' ? 'completed' : tab === 'in-progress' ? 'inProgress' : 'notStarted')}
+              {tab === 'all' ? t('filterAll') : tLessons(tab === 'completed' ? 'completed' : tab === 'in-progress' ? 'inProgress' : 'notStarted')}
             </button>
           ))}
         </div>
@@ -247,7 +248,7 @@ export default function StudentLessons() {
                   {lesson.attachments.length > 0 && (
                     <span className="flex items-center gap-1">
                       <span className="material-symbols-outlined text-[14px]">attach_file</span>
-                      {lesson.attachments.length} {isAr ? 'مرفقات' : 'files'}
+                      {t('filesCount', { count: lesson.attachments.length })}
                     </span>
                   )}
                 </div>
@@ -261,7 +262,7 @@ export default function StudentLessons() {
                   <div className="flex items-center gap-4 text-xs font-bold">
                     <span className="text-primary flex items-center gap-1">
                       <span className="material-symbols-outlined text-[16px]">insights</span>
-                      +{lesson.xp} XP
+                      {t('xpValue', { xp: lesson.xp })}
                     </span>
                     <span className="text-secondary flex items-center gap-1">
                       <span className="material-symbols-outlined text-[16px]">stars</span>
@@ -297,6 +298,7 @@ export default function StudentLessons() {
         >
           <div className="space-y-6 pt-2">
             {/* Memorization Verse */}
+            {(isAr ? selectedLesson.verseAr : selectedLesson.verseEn) && (
             <div className="bg-primary/5 p-4 rounded-xl border border-primary/10">
               <h4 className="text-xs font-bold uppercase tracking-wider text-primary mb-1">
                 {tLessons('verses')}
@@ -305,6 +307,7 @@ export default function StudentLessons() {
                 {isAr ? selectedLesson.verseAr : selectedLesson.verseEn}
               </p>
             </div>
+            )}
 
             {/* Duration & Level */}
             <div className="flex items-center gap-4 text-xs font-bold">
@@ -314,17 +317,13 @@ export default function StudentLessons() {
                   {selectedLesson.duration}
                 </span>
               )}
-              <span className="flex items-center gap-1.5 text-on-surface-variant bg-surface-container px-3 py-1.5 rounded-full">
-                <span className="material-symbols-outlined text-[14px]">signal_cellular_alt</span>
-                {tLessons('reqLevelLabel', { level: selectedLesson.levelRequired })}
-              </span>
             </div>
 
             {/* Lesson Objectives */}
             {(isAr ? selectedLesson.objectivesAr : selectedLesson.objectives).length > 0 && (
             <div className="space-y-2">
               <h4 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
-                {isAr ? 'أهداف الدرس' : 'Lesson Objectives'}
+                {t('objectives')}
               </h4>
               <ul className="space-y-1.5">
                 {(isAr ? selectedLesson.objectivesAr : selectedLesson.objectives)?.map((obj, idx) => (
@@ -354,7 +353,7 @@ export default function StudentLessons() {
               <div className="space-y-3">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant flex items-center gap-1.5">
                   <span className="material-symbols-outlined text-[14px]">attach_file</span>
-                  {isAr ? 'المرفقات' : 'Attachments'}
+                  {t('attachments')}
                 </h4>
                 <div className="space-y-2">
                   {selectedLesson.attachments?.map((file, idx) => {
@@ -382,7 +381,7 @@ export default function StudentLessons() {
                           <span className={`material-symbols-outlined text-[16px] ${isDownloading ? 'animate-spin' : ''}`}>
                             {isDownloading ? 'progress_activity' : 'download'}
                           </span>
-                          {isDownloading ? (isAr ? 'جاري...' : 'Loading...') : (isAr ? 'تنزيل' : 'Download')}
+                          {isDownloading ? t('opening') : t('download')}
                         </button>
                       </div>
                     );
@@ -402,7 +401,7 @@ export default function StudentLessons() {
               )}
               {selectedLesson.status === 'in-progress' && (
                 <Button variant="success" size="sm" onClick={() => handleComplete(selectedLesson)}>
-                  {tLessons('completed')}
+                  {t('markComplete')}
                 </Button>
               )}
             </div>

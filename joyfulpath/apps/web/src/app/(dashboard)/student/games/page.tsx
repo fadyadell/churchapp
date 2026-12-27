@@ -9,23 +9,24 @@ import { useNotificationStore } from '@/stores/notifications.store';
 
 // Saint characters for Memory Match Game
 const MATCH_CARDS = [
- { id: 'c1', name: 'Noah', icon: 'water_drop', pairId: 'noah' },
- { id: 'c2', name: 'Noah', icon: 'water_drop', pairId: 'noah' },
- { id: 'c3', name: 'Moses', icon: 'splitscreen', pairId: 'moses' },
- { id: 'c4', name: 'Moses', icon: 'splitscreen', pairId: 'moses' },
- { id: 'c5', name: 'David', icon: 'music_note', pairId: 'david' },
- { id: 'c6', name: 'David', icon: 'music_note', pairId: 'david' },
- { id: 'c7', name: 'Daniel', icon: 'pets', pairId: 'daniel' },
- { id: 'c8', name: 'Daniel', icon: 'pets', pairId: 'daniel' },
- { id: 'c9', name: 'Paul', icon: 'mail', pairId: 'paul' },
- { id: 'c10', name: 'Paul', icon: 'mail', pairId: 'paul' },
- { id: 'c11', name: 'Abraham', icon: 'wb_sunny', pairId: 'abraham' },
- { id: 'c12', name: 'Abraham', icon: 'wb_sunny', pairId: 'abraham' },
+ { id: 'c1', icon: 'water_drop', pairId: 'noah' },
+ { id: 'c2', icon: 'water_drop', pairId: 'noah' },
+ { id: 'c3', icon: 'splitscreen', pairId: 'moses' },
+ { id: 'c4', icon: 'splitscreen', pairId: 'moses' },
+ { id: 'c5', icon: 'music_note', pairId: 'david' },
+ { id: 'c6', icon: 'music_note', pairId: 'david' },
+ { id: 'c7', icon: 'pets', pairId: 'daniel' },
+ { id: 'c8', icon: 'pets', pairId: 'daniel' },
+ { id: 'c9', icon: 'mail', pairId: 'paul' },
+ { id: 'c10', icon: 'mail', pairId: 'paul' },
+ { id: 'c11', icon: 'wb_sunny', pairId: 'abraham' },
+ { id: 'c12', icon: 'wb_sunny', pairId: 'abraham' },
 ];
 
 export default function StudentGames() {
  const tNav = useTranslations('nav');
  const tCommon = useTranslations('common');
+ const t = useTranslations('studentPages.games');
  const addToast = useNotificationStore(s => s.addToast);
  
  const { data: journey, reload: reloadJourney } = useMeJourney();
@@ -34,13 +35,13 @@ export default function StudentGames() {
  const [newVerse, setNewVerse] = useState({ reference: '', text: '' });
 
  // Rewards are decided by the server (fixed per game, a few rewarded plays per day).
- const completeGame = async (gameType: string, score = 0, label = 'Game') => {
+ const completeGame = async (gameType: string, score = 0, label = '') => {
  try {
  const res = await apiClient.post('/games/complete', { gameType, score });
  addToast(
  res.xpAwarded > 0
- ? `${label} complete! You earned +${res.xpAwarded} XP and +${res.pointsAwarded} points!`
- : `${label} complete! You've had today's rewards for this game, but keep practising.`,
+ ? t('completeRewarded', { game: label, xp: res.xpAwarded, points: res.pointsAwarded ?? 0 })
+ : t('completeNoReward', { game: label }),
  'success',
  );
  } catch (e: any) {
@@ -81,20 +82,23 @@ export default function StudentGames() {
  const [activeGame, setActiveGame] = useState<'none' | 'verse_builder' | 'memory_match' | 'guess_saint'>('none');
 
  // Guess the Saint logic
+ // Answers and options are saint keys; names and clues come from the translations.
  const saintClues = [
- { name: 'St. George', clues: ['I was a Roman soldier.', 'I defeated a dragon representing evil.', 'My feast day is celebrated with great joy.'], options: ['St. George', 'St. Mark', 'St. Anthony', 'St. Mina'] },
- { name: 'St. Anthony', clues: ['I am the Father of Monasticism.', 'I went to the Egyptian desert.', 'I fought spiritual battles with prayer.'], options: ['St. Paul the Hermit', 'St. Anthony', 'St. Athanasius', 'St. Bishoy'] }
+ { name: 'george', clues: [t('clues.george1'), t('clues.george2'), t('clues.george3')], options: ['george', 'mark', 'anthony', 'mina'] },
+ { name: 'anthony', clues: [t('clues.anthony1'), t('clues.anthony2'), t('clues.anthony3')], options: ['paulHermit', 'anthony', 'athanasius', 'bishoy'] }
  ];
+ const saintName = (key: string) => t(`saintNames.${key}` as any);
  const [saintStep, setSaintStep] = useState(0);
  const [guessFeedback, setGuessFeedback] = useState<string | null>(null);
 
  // ============================================
  // 1. Verse Builder State & Logic
  // ============================================
+ const verseText = t('verse.text');
  const originalVerse = {
- ref: 'John 3:16',
- text: 'For God so loved the world that he gave his only Son',
- words: ['For', 'God', 'so', 'loved', 'the', 'world', 'that', 'he', 'gave', 'his', 'only', 'Son']
+ ref: t('verse.ref'),
+ text: verseText,
+ words: verseText.split(/\s+/).filter(Boolean)
  };
 
  const [scrambledWords, setScrambledWords] = useState<string[]>([]);
@@ -121,11 +125,11 @@ export default function StudentGames() {
  // Check progress
  if (nextSelected.length === originalVerse.words.length) {
  const parsedText = nextSelected.join(' ');
- if (parsedText.toLowerCase() === originalVerse.text.toLowerCase()) {
+ if (parsedText.toLowerCase() === originalVerse.words.join(" ").toLowerCase()) {
  setVerseCompleted(true);
- completeGame('verse_builder', 100, 'Verse Builder');
+ completeGame('verse_builder', 100, t('verseBuilder'));
  } else {
- addToast('Oops, the order is incorrect. Let\'s try again!', 'error');
+ addToast(t('wrongOrder'), 'error');
  initVerseBuilder();
  }
  }
@@ -173,7 +177,7 @@ export default function StudentGames() {
  useEffect(() => {
  if (matchedPairs.length === 6 && shuffledCards.length > 0) {
  setTimeout(() => {
- completeGame('memory_match', Math.max(0, 100 - movesCount * 5), `Memory Match in ${movesCount} moves`);
+ completeGame('memory_match', Math.max(0, 100 - movesCount * 5), t('memoryMatchInMoves', { moves: movesCount }));
  setActiveGame('none');
  }, 500);
  }
@@ -198,7 +202,7 @@ export default function StudentGames() {
  {tNav('games')}
  </h1>
  <p className="text-on-surface-variant text-sm">
- Play games to sharpen your biblical knowledge, track your reading progress, and memorize verses.
+ {t('subtitle')}
  </p>
  </div>
  </div>
@@ -214,7 +218,7 @@ export default function StudentGames() {
  }`}
  >
  <span className="material-symbols-outlined text-[18px]">sports_esports</span>
- Games Hub
+ {t('tabGames')}
  </button>
  <button
  onClick={() => setActiveHubTab('reading')}
@@ -225,7 +229,7 @@ export default function StudentGames() {
  }`}
  >
  <span className="material-symbols-outlined text-[18px]">menu_book</span>
- Reading Tracker
+ {t('tabReading')}
  </button>
  <button
  onClick={() => setActiveHubTab('memorization')}
@@ -236,7 +240,7 @@ export default function StudentGames() {
  }`}
  >
  <span className="material-symbols-outlined text-[18px]">bookmark</span>
- Verse Memorization
+ {t('tabMemorization')}
  </button>
  </div>
 
@@ -252,15 +256,15 @@ export default function StudentGames() {
  <span className="material-symbols-outlined text-[28px]">format_list_numbered</span>
  </div>
  <div className="space-y-1">
- <h3 className="text-lg font-bold text-on-surface">Verse Builder</h3>
+ <h3 className="text-lg font-bold text-on-surface">{t('verseBuilder')}</h3>
  <p className="text-sm text-on-surface-variant leading-relaxed">
- Rearrange the words of the scrambled Bible verses into their correct biblical sequence.
+ {t('verseBuilderDesc')}
  </p>
  </div>
  </CardContent>
  <div className="p-6 pt-0">
  <Button variant="primary" fullWidth size="md" onClick={startVerseBuilder}>
- Play Verse Builder (+20 XP)
+ {t('playVerseBuilder')}
  </Button>
  </div>
  </Card>
@@ -272,15 +276,15 @@ export default function StudentGames() {
  <span className="material-symbols-outlined text-[28px]">grid_view</span>
  </div>
  <div className="space-y-1">
- <h3 className="text-lg font-bold text-on-surface">Saints Memory Match</h3>
+ <h3 className="text-lg font-bold text-on-surface">{t('memoryMatch')}</h3>
  <p className="text-sm text-on-surface-variant leading-relaxed">
- Flip cards and find matches of historical Saints, Apostles, and Prophets.
+ {t('memoryMatchDesc')}
  </p>
  </div>
  </CardContent>
  <div className="p-6 pt-0">
  <Button variant="success" fullWidth size="md" onClick={startMemoryMatch}>
- Play Memory Match (+30 XP)
+ {t('playMemoryMatch')}
  </Button>
  </div>
  </Card>
@@ -292,15 +296,15 @@ export default function StudentGames() {
  <span className="material-symbols-outlined text-[28px]">help_center</span>
  </div>
  <div className="space-y-1">
- <h3 className="text-lg font-bold text-on-surface">Guess the Saint (Who Am I?)</h3>
+ <h3 className="text-lg font-bold text-on-surface">{t('guessSaint')}</h3>
  <p className="text-sm text-on-surface-variant leading-relaxed">
- Read spiritual clues and identify the historical Coptic Saint or Patriarch.
+ {t('guessSaintDesc')}
  </p>
  </div>
  </CardContent>
  <div className="p-6 pt-0">
  <Button variant="outline" fullWidth size="md" className="border-purple-300 text-purple-700 hover:bg-purple-50" onClick={() => { setSaintStep(0); setGuessFeedback(null); setActiveGame('guess_saint'); }}>
- Play Guess the Saint (+25 XP)
+ {t('playGuessSaint')}
  </Button>
  </div>
  </Card>
@@ -312,14 +316,14 @@ export default function StudentGames() {
  <Card className="border border-outline-variant bg-surface-container-lowest shadow-card max-w-2xl mx-auto">
  <CardContent className="p-6 space-y-6">
  <div className="flex justify-between items-center pb-3 border-b border-outline-variant/60">
- <h3 className="text-base font-extrabold text-on-surface">Verse Builder: {originalVerse.ref}</h3>
+ <h3 className="text-base font-extrabold text-on-surface">{t('verseBuilderTitle', { ref: originalVerse.ref })}</h3>
  <Button variant="outline" size="sm" className="h-8 text-xs font-bold" onClick={() => setActiveGame('none')}>
- Exit Game
+ {t('exitGame')}
  </Button>
  </div>
 
  <div className="space-y-2">
- <span className="text-xs font-bold text-on-surface-variant">Arrange target order below:</span>
+ <span className="text-xs font-bold text-on-surface-variant">{t('arrangeTarget')}</span>
  <div className="min-h-16 p-4 rounded-xl border-2 border-dashed border-outline-variant bg-surface-container-low flex flex-wrap gap-2 items-center">
  {selectedWords?.map((word, idx) => (
  <span key={idx} className="bg-primary text-on-primary px-3 py-1.5 rounded-lg text-xs font-bold shadow-card">
@@ -330,7 +334,7 @@ export default function StudentGames() {
  </div>
 
  <div className="space-y-2">
- <span className="text-xs font-bold text-on-surface-variant">Tap words in order:</span>
+ <span className="text-xs font-bold text-on-surface-variant">{t('tapWords')}</span>
  <div className="flex flex-wrap gap-2 p-3 rounded-xl bg-surface-container-lowest border border-outline-variant/60">
  {scrambledWords?.map((word, index) => (
  <button
@@ -346,7 +350,7 @@ export default function StudentGames() {
 
  <div className="flex gap-3 justify-end pt-3 border-t border-outline-variant/40">
  <Button variant="outline" size="sm" className="h-9 px-4 text-xs" onClick={initVerseBuilder}>
- Reset Board
+ {t('resetBoard')}
  </Button>
  </div>
  </CardContent>
@@ -359,11 +363,11 @@ export default function StudentGames() {
  <CardContent className="p-6 space-y-6">
  <div className="flex justify-between items-center pb-3 border-b border-outline-variant/60">
  <div className="space-y-0.5">
- <h3 className="text-base font-extrabold text-on-surface">Saints Memory Match</h3>
- <p className="text-[10px] text-on-surface-variant font-bold">Moves: {movesCount} | Matches: {matchedPairs.length}/6</p>
+ <h3 className="text-base font-extrabold text-on-surface">{t('memoryMatch')}</h3>
+ <p className="text-[10px] text-on-surface-variant font-bold">{t('movesMatches', { moves: movesCount, matches: matchedPairs.length, total: 6 })}</p>
  </div>
  <Button variant="outline" size="sm" className="h-8 text-xs font-bold" onClick={() => setActiveGame('none')}>
- Exit Game
+ {t('exitGame')}
  </Button>
  </div>
 
@@ -385,7 +389,7 @@ export default function StudentGames() {
  {isFlipped ? (
  <>
  <span className="material-symbols-outlined text-[24px] mb-1">{card.icon}</span>
- <span>{card.name}</span>
+ <span>{t(`cardNames.${card.pairId}` as any)}</span>
  </>
  ) : (
  <span className="material-symbols-outlined text-[32px]">help</span>
@@ -397,7 +401,7 @@ export default function StudentGames() {
 
  <div className="flex gap-3 justify-end pt-3 border-t border-outline-variant/60">
  <Button variant="outline" size="sm" className="h-9 px-4 text-xs" onClick={initMemoryMatch}>
- Reset Grid
+ {t('resetGrid')}
  </Button>
  </div>
  </CardContent>
@@ -409,14 +413,14 @@ export default function StudentGames() {
  <Card className="border border-outline-variant bg-surface-container-lowest shadow-card max-w-lg mx-auto">
  <CardContent className="p-6 space-y-6">
  <div className="flex justify-between items-center pb-3 border-b border-outline-variant/60">
- <h3 className="text-base font-extrabold text-on-surface">Who Am I? (Saint #{saintStep + 1})</h3>
+ <h3 className="text-base font-extrabold text-on-surface">{t('whoAmI', { number: saintStep + 1 })}</h3>
  <Button variant="outline" size="sm" className="h-8 text-xs font-bold" onClick={() => setActiveGame('none')}>
- Exit Game
+ {t('exitGame')}
  </Button>
  </div>
 
  <div className="space-y-3 bg-purple-50 p-4 rounded-xl border border-purple-200 ">
- <span className="text-xs font-black uppercase text-purple-700 ">Clues:</span>
+ <span className="text-xs font-black uppercase text-purple-700 ">{t('cluesLabel')}</span>
  <ul className="list-disc list-inside text-sm text-on-surface space-y-1 font-medium">
  {saintClues[saintStep].clues?.map((clue, idx) => (
  <li key={idx}>{clue}</li>
@@ -429,11 +433,11 @@ export default function StudentGames() {
  <p className="text-base font-black text-emerald-600">{guessFeedback}</p>
  {saintStep < saintClues.length - 1 ? (
  <Button variant="primary" size="sm" onClick={() => { setSaintStep(s => s + 1); setGuessFeedback(null); }}>
- Next Saint
+ {t('nextSaint')}
  </Button>
  ) : (
  <Button variant="outline" size="sm" onClick={() => setActiveGame('none')}>
- Finish Game
+ {t('finishGame')}
  </Button>
  )}
  </div>
@@ -447,14 +451,14 @@ export default function StudentGames() {
  className="rounded-xl font-bold"
  onClick={() => {
  if (opt === saintClues[saintStep].name) {
- completeGame('guess_saint', 100, 'Guess the Saint');
- setGuessFeedback(`Correct! It's ${opt}!`);
+ completeGame('guess_saint', 100, t('guessSaint'));
+ setGuessFeedback(t('correctGuess', { name: saintName(opt) }));
  } else {
- addToast('Not quite! Try another guess.', 'error');
+ addToast(t('wrongGuess'), 'error');
  }
  }}
  >
- {opt}
+ {saintName(opt)}
  </Button>
  ))}
  </div>
@@ -469,7 +473,7 @@ export default function StudentGames() {
  {activeHubTab === 'reading' && (
  <div className="space-y-6 max-w-2xl mx-auto">
  {readingPlans.length === 0 && (
- <p className="text-sm text-center text-on-surface-variant font-medium">No reading plans yet. Your servants will add one soon.</p>
+ <p className="text-sm text-center text-on-surface-variant font-medium">{t('noPlans')}</p>
  )}
  {readingPlans.map((plan) => {
  const completedCount = plan.chapters.filter((c) => c.read).length;
@@ -485,27 +489,27 @@ export default function StudentGames() {
  {plan.title}
  </h3>
  <p className="text-xs text-on-surface-variant font-bold">
- +10 XP for each day you read{plan.streak ? ` · 🔥 ${plan.streak}` : ''}
+ {t('xpPerDay')}{plan.streak ? ` · 🔥 ${plan.streak}` : ''}
  </p>
  </div>
  {finished && (
  <span className="bg-emerald-50 text-emerald-600 border border-emerald-200 px-3 py-1 rounded-full text-[10px] font-extrabold flex items-center gap-1 uppercase select-none">
  <span className="material-symbols-outlined text-[14px]">check_circle</span>
- Plan Finished
+ {t('planFinished')}
  </span>
  )}
  </div>
 
  <div className="space-y-2">
  <div className="flex justify-between items-center text-xs font-bold text-on-surface-variant">
- <span>Chapters Read</span>
- <span>{completedCount} / {plan.chapters.length}</span>
+ <span>{t('chaptersRead')}</span>
+ <span dir="ltr">{completedCount} / {plan.chapters.length}</span>
  </div>
  <ProgressBar value={progressPct} size="md" />
  </div>
 
  <div className="space-y-2 pt-2 border-t border-outline-variant/40">
- <span className="text-xs font-bold text-on-surface-variant block mb-1">Chapters Checklist:</span>
+ <span className="text-xs font-bold text-on-surface-variant block mb-1">{t('chaptersChecklist')}</span>
  <div className="flex flex-wrap gap-2.5">
  {plan.chapters?.map((ch, idx) => (
  <button
@@ -537,21 +541,21 @@ export default function StudentGames() {
  <div className="space-y-6 max-w-2xl mx-auto">
  <Card className="border border-outline-variant bg-surface-container-lowest">
  <CardContent className="p-4 space-y-2">
- <span className="text-xs font-bold text-on-surface-variant block">Add a verse to memorize</span>
+ <span className="text-xs font-bold text-on-surface-variant block">{t('addVerseTitle')}</span>
  <input
  className="w-full h-10 px-3 rounded-xl border border-outline-variant bg-transparent text-sm"
- placeholder="Reference, e.g. John 3:16"
+ placeholder={t('referencePlaceholder')}
  value={newVerse.reference}
  onChange={(e) => setNewVerse((v) => ({ ...v, reference: e.target.value }))}
  />
  <textarea
  className="w-full min-h-[70px] p-3 rounded-xl border border-outline-variant bg-transparent text-sm"
- placeholder="Verse text"
+ placeholder={t('verseTextPlaceholder')}
  value={newVerse.text}
  onChange={(e) => setNewVerse((v) => ({ ...v, text: e.target.value }))}
  />
  <Button variant="primary" size="sm" onClick={addVerse} disabled={!newVerse.reference.trim() || !newVerse.text.trim()}>
- Add verse
+ {t('addVerse')}
  </Button>
  </CardContent>
  </Card>
@@ -568,7 +572,7 @@ export default function StudentGames() {
  {verse.isMastered && (
  <span className="bg-yellow-50 text-yellow-600 border border-yellow-200 px-3 py-1 rounded-full text-[10px] font-extrabold flex items-center gap-1 uppercase select-none">
  <span className="material-symbols-outlined text-[14px]">star</span>
- Mastered
+ {t('mastered')}
  </span>
  )}
  </div>
@@ -585,7 +589,7 @@ export default function StudentGames() {
  size="sm"
  onClick={() => setMastered(verse.id, !verse.isMastered)}
  >
- {verse.isMastered ? 'Practise again' : 'I know it by heart'}
+ {verse.isMastered ? t('practiseAgain') : t('knowByHeart')}
  </Button>
  </div>
  </CardContent>

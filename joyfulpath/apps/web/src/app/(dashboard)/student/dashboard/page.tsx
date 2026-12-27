@@ -3,7 +3,7 @@
 import { useTranslations, useLocale } from 'next-intl';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Card, CardContent, CardHeader, CardTitle, ProgressBar, Button, PageTransition, HeroBanner, StatCard, StaggerContainer, StaggerItem } from '@/components/ui';
+import { Card, CardContent, CardHeader, CardTitle, ProgressBar, Button, PageTransition, StatCard, StaggerContainer, StaggerItem } from '@/components/ui';
 import { useMeSummary } from '@/hooks/useApiData';
 
 export default function StudentDashboard() {
@@ -12,6 +12,7 @@ export default function StudentDashboard() {
   const isAr = locale === 'ar';
   const tCommon = useTranslations('common');
   const tGamification = useTranslations('gamification');
+  const t2 = useTranslations('studentPages.dashboard');
 
 
   const { data: summary, loading, error } = useMeSummary();
@@ -50,27 +51,34 @@ export default function StudentDashboard() {
       {error && (
         <div className="rounded-xl border border-error/40 bg-error/5 p-3 text-sm text-error font-bold">{error}</div>
       )}
-      {/* Welcome Banner */}
-      <HeroBanner
-        title={t('welcomeMessage', { xpNeeded, nextLevel: currentLevelNum + 1 })}
-        subtitle={
-          isAr
-            ? 'أكمل درس اليوم لتجمع المزيد من نقاط الخبرة وتفتح الشارة التالية.'
-            : "Complete today's lesson to earn more XP and unlock the next badge."
-        }
-      >
-        <div className="absolute right-0 bottom-0 top-0 w-1/3 hidden md:block opacity-90 mix-blend-luminosity hover:mix-blend-normal transition-all duration-700">
-          <Image 
-            src="/images/welcome-illustration.png" 
-            alt="Welcome to your journey" 
-            fill
-            priority={true}
-            sizes="(max-width: 768px) 100vw, 33vw"
-            className="object-cover object-left mask-image-fade"
-            style={{ WebkitMaskImage: 'linear-gradient(to right, transparent, black 40%)' }}
-          />
+      {/* Welcome Banner: text and picture sit in separate columns so they never overlap */}
+      <div className="relative rounded-3xl overflow-hidden text-on-primary shadow-2xl select-none border border-secondary/30 bg-gradient-to-br from-primary via-primary-container to-secondary">
+        <div className="absolute inset-0 bg-coptic-pattern opacity-10 mix-blend-overlay pointer-events-none" />
+        <div className="relative z-10 flex items-stretch">
+          <div className="flex-1 min-w-0 p-8 md:p-10 space-y-4">
+            <h1 className="text-2xl md:text-3xl font-extrabold">
+              {summary?.level.nextLevel === null
+                ? t2('maxLevelTitle')
+                : t('welcomeMessage', { xpNeeded, nextLevel: summary?.level.nextLevel?.number ?? currentLevelNum + 1 })}
+            </h1>
+            <p className="text-sm md:text-base font-medium opacity-90 max-w-xl">{t2('bannerSubtitle')}</p>
+          </div>
+          <div className="relative hidden md:block shrink-0 w-56 lg:w-72 xl:w-80 opacity-90 mix-blend-luminosity hover:mix-blend-normal transition-all duration-700">
+            <Image
+              src="/images/welcome-illustration.png"
+              alt={t2('bannerImageAlt')}
+              fill
+              priority={true}
+              sizes="(max-width: 1024px) 224px, 320px"
+              className="object-cover"
+              style={{
+                WebkitMaskImage: `linear-gradient(to ${isAr ? 'left' : 'right'}, transparent, black 40%)`,
+                maskImage: `linear-gradient(to ${isAr ? 'left' : 'right'}, transparent, black 40%)`,
+              }}
+            />
+          </div>
         </div>
-      </HeroBanner>
+      </div>
 
       {/* Stats Summary Grid */}
       <StaggerContainer className="grid grid-cols-1 sm:grid-cols-3 gap-6">
@@ -111,15 +119,20 @@ export default function StudentDashboard() {
               {tGamification('levelUp')}
             </CardTitle>
             <span className="text-xs font-bold text-on-surface-variant">
-              {currentXP} / {maxXp} XP
+              <span dir="ltr" className="inline-block">
+                {maxXp > 0 ? `${currentXP} / ${maxXp}` : currentXP}
+              </span>{' '}
+              {tGamification('xp')}
             </span>
           </div>
         </CardHeader>
         <CardContent className="p-6 pt-0 space-y-3">
           <ProgressBar value={progressPct} size="lg" />
           <div className="flex justify-between text-xs font-bold text-on-surface-variant/80">
-            <span>{isAr ? 'المستوى الحالي' : `Level ${currentLevelNum}`}</span>
-            <span>{isAr ? 'المستوى التالي' : `Level ${currentLevelNum + 1}`}</span>
+            <span>{t2('currentLevel', { level: currentLevelNum })}</span>
+            {summary?.level.nextLevel !== null && (
+              <span>{t2('nextLevel', { level: summary?.level.nextLevel?.number ?? currentLevelNum + 1 })}</span>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -240,7 +253,7 @@ export default function StudentDashboard() {
                 <div className="space-y-2">
                   <div className="flex justify-between items-center text-xs font-bold text-on-surface-variant">
                     <span>{t('progress')}</span>
-                    <span>{activeDaily.current} / {activeDaily.target}</span>
+                    <span dir="ltr">{activeDaily.current} / {activeDaily.target}</span>
                   </div>
                   <ProgressBar value={(activeDaily.current / activeDaily.target) * 100} size="sm" />
                 </div>
@@ -280,7 +293,7 @@ export default function StudentDashboard() {
               <div className="divide-y divide-outline-variant/60">
                 {activities.length === 0 && (
                   <p className="p-4 text-xs text-on-surface-variant font-medium">
-                    {isAr ? 'لا يوجد نشاط بعد. ابدأ درساً أو اختباراً!' : 'No activity yet. Start a lesson or a quiz!'}
+                    {t2('noActivity')}
                   </p>
                 )}
                 {activities.slice(0, 4).map((activity) => {
@@ -309,12 +322,12 @@ export default function StudentDashboard() {
                         <div>
                           <p className="text-xs font-bold text-on-surface">{detail}</p>
                           <p suppressHydrationWarning className="text-[10px] text-on-surface-variant font-medium">
-                            {new Date(activity.createdAt).toLocaleDateString()}
+                            {new Date(activity.createdAt).toLocaleDateString(locale)}
                           </p>
                         </div>
                       </div>
                       <span suppressHydrationWarning className="text-[10px] text-outline font-bold">
-                        {new Date(activity.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        {new Date(activity.createdAt).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </div>
                   );
