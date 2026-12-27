@@ -1,6 +1,7 @@
 require('./demo-guard').assertDemoSeedAllowed('prisma/seed.js');
 const { PrismaClient } = require('@prisma/client');
 const bcrypt = require('bcryptjs');
+const { seedLevels, syncUserLevels } = require('./levels');
 
 process.env.DATABASE_URL = process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/joyfulpath?schema=public';
 
@@ -8,6 +9,9 @@ const prisma = new PrismaClient();
 
 async function main() {
   console.log('🌱 Seeding database with demo accounts...');
+
+  // Levels first: XP awards and the level shown in the app need them.
+  await seedLevels(prisma);
 
   // Demo account credentials — matches frontend Quick Login UI
   const sharedPasswordHash = bcrypt.hashSync('demo123', 10);
@@ -274,6 +278,9 @@ async function main() {
       },
     });
   }
+
+  // Demo users are created with XP, so give them the level it has reached.
+  await syncUserLevels(prisma);
 
   console.log('\n🎉 Database seeded with demo accounts successfully!');
 }
