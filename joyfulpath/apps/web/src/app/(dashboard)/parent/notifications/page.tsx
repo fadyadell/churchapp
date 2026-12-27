@@ -3,9 +3,14 @@
 import useSWR, { mutate } from 'swr';
 import { apiClient } from '@/lib/apiClient';
 import { PageTransition } from '@/components/ui';
+import { useLocale, useTranslations } from 'next-intl';
 
 export default function ParentNotificationsPage() {
-  const { data: notifications, isLoading } = useSWR('/notifications', (url) => apiClient.get(url));
+  const t = useTranslations('parentPages.notifications');
+  const locale = useLocale();
+  const { data: raw, isLoading } = useSWR('/notifications', (url) => apiClient.get(url));
+  // The API answers { data: [...] }; accept a bare array too.
+  const notifications: any[] = Array.isArray(raw) ? raw : Array.isArray(raw?.data) ? raw.data : [];
 
   const markAsRead = async (id: string) => {
     try {
@@ -24,31 +29,31 @@ export default function ParentNotificationsPage() {
     );
   }
 
-  const unreadCount = Array.isArray(notifications) ? notifications.filter((n: any) => !n.readAt).length : 0;
+  const unreadCount = notifications.filter((n: any) => !n.readAt).length;
 
   return (
     <PageTransition className="space-y-6 pb-20 md:pb-0">
       <div className="mb-8">
-        <h1 className="text-3xl md:text-4xl font-extrabold text-primary font-display-lg-mobile md:font-display-lg">الإشعارات</h1>
-        <p className="font-body-md text-on-surface-variant mt-2 text-lg">متابعة غياب وتقييمات أطفالك في مدارس الأحد.</p>
+        <h1 className="text-3xl md:text-4xl font-extrabold text-primary font-display-lg-mobile md:font-display-lg">{t('title')}</h1>
+        <p className="font-body-md text-on-surface-variant mt-2 text-lg">{t('subtitle')}</p>
       </div>
 
       <div className="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-sm overflow-hidden">
         <div className="p-6 border-b border-outline-variant bg-surface-container-lowest flex justify-between items-center">
           <h2 className="text-xl font-bold text-on-background flex items-center gap-2">
             <span className="material-symbols-outlined text-primary">notifications</span>
-            مركز الإشعارات
+            {t('center')}
             {unreadCount > 0 && (
               <span className="bg-error text-on-error text-xs font-black px-2 py-0.5 rounded-full me-2">
-                {unreadCount} جديد
+                {t('newCount', { count: unreadCount })}
               </span>
             )}
           </h2>
         </div>
 
         <div className="divide-y divide-outline-variant">
-          {(!notifications || !Array.isArray(notifications) || notifications.length === 0) ? (
-            <div className="p-8 text-center text-on-surface-variant">لا توجد إشعارات حالياً</div>
+          {notifications.length === 0 ? (
+            <div className="p-8 text-center text-on-surface-variant">{t('none')}</div>
           ) : (
             notifications.map((notification: any) => {
               let payload: Record<string, any> = {};
@@ -73,10 +78,10 @@ export default function ParentNotificationsPage() {
                   <div className="flex-1">
                     <div className="flex justify-between items-start mb-1">
                       <h3 className={`text-base md:text-lg font-bold ${isUnread ? 'text-on-background' : 'text-on-surface-variant'}`}>
-                        {payload.title || 'إشعار جديد'}
+                        {payload.title || t('defaultTitle')}
                       </h3>
                       <span className="text-xs text-on-surface-variant whitespace-nowrap">
-                        {new Date(notification.createdAt).toLocaleDateString('ar-EG', { hour: '2-digit', minute: '2-digit' })}
+                        {new Date(notification.createdAt).toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </div>
                     <p className={`text-sm md:text-base ${isUnread ? 'text-on-surface' : 'text-on-surface-variant'}`}>
@@ -88,7 +93,7 @@ export default function ParentNotificationsPage() {
                         onClick={() => markAsRead(notification.id)}
                         className="mt-3 text-xs font-bold text-primary hover:text-primary-container bg-primary/10 hover:bg-primary/20 px-3 py-1.5 rounded transition-colors"
                       >
-                        تحديد كمقروء
+                        {t('markRead')}
                       </button>
                     )}
                   </div>

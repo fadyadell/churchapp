@@ -3,9 +3,12 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
+import { useTranslations } from 'next-intl';
 
 export default function CompleteProfilePage() {
  const router = useRouter();
+ const t = useTranslations('parentPages.completeProfile');
+ const tCommon = useTranslations('common');
  const [loading, setLoading] = useState(false);
  const [formData, setFormData] = useState({
  avatarUrl: '',
@@ -39,11 +42,11 @@ export default function CompleteProfilePage() {
     // Force reload to update session cookies or redirect
     window.location.href = '/student/dashboard';
   } else {
-    alert('Failed to complete profile. Please try again.');
+    alert(t('failed'));
   }
  } catch (error) {
  console.error(error);
- alert('An error occurred.');
+ alert(t('error'));
  } finally {
  setLoading(false);
  }
@@ -55,61 +58,61 @@ export default function CompleteProfilePage() {
 
  return (
  <div className="max-w-2xl mx-auto p-6 bg-white rounded-xl shadow-lg mt-10">
- <h1 className="text-2xl font-bold mb-6 text-gray-900 ">Complete Your Profile</h1>
+ <h1 className="text-2xl font-bold mb-6 text-gray-900 ">{t('title')}</h1>
  <p className="text-gray-600 mb-8">
- Welcome to newsl w nwasl ll sama! Before you can access the dashboard, we need a little more information about you.
+ {t('intro', { appName: tCommon('appName') })}
  </p>
 
  <form onSubmit={handleSubmit} className="space-y-6">
  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
  {/* Personal Info */}
  <div className="space-y-4">
- <h2 className="text-lg font-semibold text-gray-900 ">Personal Information</h2>
+ <h2 className="text-lg font-semibold text-gray-900 ">{t('personalInfo')}</h2>
  <div>
- <label className="block text-sm font-medium text-gray-700 ">Date of Birth</label>
+ <label className="block text-sm font-medium text-gray-700 ">{t('dateOfBirth')}</label>
  <input type="date" name="dateOfBirth" required onChange={handleChange} className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm " />
  </div>
  <div>
- <label className="block text-sm font-medium text-gray-700 ">Phone</label>
+ <label className="block text-sm font-medium text-gray-700 ">{t('phone')}</label>
  <input type="tel" name="phone" required onChange={handleChange} className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm " />
  </div>
  <div>
- <label className="block text-sm font-medium text-gray-700 ">Address</label>
+ <label className="block text-sm font-medium text-gray-700 ">{t('address')}</label>
  <input type="text" name="address" required onChange={handleChange} className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm " />
  </div>
  </div>
 
  {/* Education */}
  <div className="space-y-4">
- <h2 className="text-lg font-semibold text-gray-900 ">Education</h2>
+ <h2 className="text-lg font-semibold text-gray-900 ">{t('education')}</h2>
  <div>
- <label className="block text-sm font-medium text-gray-700 ">School</label>
+ <label className="block text-sm font-medium text-gray-700 ">{t('school')}</label>
  <input type="text" name="school" required onChange={handleChange} className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm " />
  </div>
  <div>
- <label className="block text-sm font-medium text-gray-700 ">School Year</label>
+ <label className="block text-sm font-medium text-gray-700 ">{t('schoolYear')}</label>
  <input type="text" name="schoolYear" required onChange={handleChange} className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm " />
  </div>
  </div>
 
  {/* Family */}
  <div className="space-y-4 md:col-span-2">
- <h2 className="text-lg font-semibold text-gray-900 ">Family Information</h2>
+ <h2 className="text-lg font-semibold text-gray-900 ">{t('familyInfo')}</h2>
  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
  <div>
- <label className="block text-sm font-medium text-gray-700 ">Father's Name</label>
+ <label className="block text-sm font-medium text-gray-700 ">{t('fatherName')}</label>
  <input type="text" name="fatherName" required onChange={handleChange} className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm " />
  </div>
  <div>
- <label className="block text-sm font-medium text-gray-700 ">Father's Phone</label>
+ <label className="block text-sm font-medium text-gray-700 ">{t('fatherPhone')}</label>
  <input type="tel" name="fatherPhone" required onChange={handleChange} className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm " />
  </div>
  <div>
- <label className="block text-sm font-medium text-gray-700 ">Mother's Name</label>
+ <label className="block text-sm font-medium text-gray-700 ">{t('motherName')}</label>
  <input type="text" name="motherName" required onChange={handleChange} className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm " />
  </div>
  <div>
- <label className="block text-sm font-medium text-gray-700 ">Mother's Phone</label>
+ <label className="block text-sm font-medium text-gray-700 ">{t('motherPhone')}</label>
  <input type="tel" name="motherPhone" required onChange={handleChange} className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm " />
  </div>
  </div>
@@ -118,7 +121,7 @@ export default function CompleteProfilePage() {
 
  <div className="pt-6 border-t border-gray-200 flex justify-end">
  <Button type="submit" disabled={loading} className="w-full sm:w-auto">
- {loading ? 'Saving...' : 'Complete Profile'}
+ {loading ? t('saving') : t('submit')}
  </Button>
  </div>
  </form>

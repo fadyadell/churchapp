@@ -1,13 +1,14 @@
 'use client';
 
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
-import { useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useApiData } from '@/hooks/useApiData';
 
 export interface ParentChild {
   id: string;
   displayName: string;
   firstName: string;
+  avatarUrl?: string | null;
   totalXp: number;
   totalPoints: number;
   currentStreak: number;
@@ -52,12 +53,6 @@ export function ChildPicker({ children, selectedId }: { children: ParentChild[];
 
 /** Shown when the account has no children linked yet. */
 export function NoChildren() {
-  const isAr = useLocale() === 'ar';
-  return (
-    <p className="text-sm text-on-surface-variant">
-      {isAr
-        ? 'لا يوجد أبناء مرتبطون بحسابك بعد. اطلب من خادم الفصل ربط حسابك بأبنائك.'
-        : "No children are linked to your account yet. Ask your child's servant to link them."}
-    </p>
-  );
+  const t = useTranslations('parentPages.common');
+  return <p className="text-sm text-on-surface-variant">{t('noChildren')}</p>;
 }

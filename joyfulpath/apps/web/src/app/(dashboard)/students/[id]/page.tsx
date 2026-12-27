@@ -1,9 +1,8 @@
 'use client';
 
-import { useUser } from '@/hooks/useUser';
-
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
+import { useLocale, useTranslations } from 'next-intl';
 
 export default function StudentProfilePage() {
   const { id } = useParams();
@@ -11,9 +10,11 @@ export default function StudentProfilePage() {
   const [siblings, setSiblings] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Private notes are for staff only (this page is also limited to staff in proxy.ts).
-  const { profile } = useUser();
-  const userRole = profile?.role ?? '';
+  const t = useTranslations('parentPages.student');
+  const locale = useLocale();
+  const na = t('notAvailable');
+  const known = (group: 'genders' | 'roles', value: string | null | undefined, list: string[]) =>
+    value && list.includes(value) ? t(`${group}.${value}`) : value || na;
 
   useEffect(() => {
     async function fetchData() {
@@ -38,8 +39,8 @@ export default function StudentProfilePage() {
     fetchData();
   }, [id]);
 
-  if (loading) return <div className="p-8">Loading profile...</div>;
-  if (!student) return <div className="p-8">Student not found.</div>;
+  if (loading) return <div className="p-8">{t('loading')}</div>;
+  if (!student) return <div className="p-8">{t('notFound')}</div>;
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
@@ -50,14 +51,14 @@ export default function StudentProfilePage() {
         </div>
         <div className="flex-1 text-center md:text-start">
           <h1 className="text-3xl font-bold text-on-surface">{student.displayName || `${student.firstName} ${student.lastName}`}</h1>
-          <p className="text-on-surface-variant">@{student.username} • {student.role}</p>
+          <p className="text-on-surface-variant">@{student.username} • {known('roles', student.role, ['student', 'parent', 'instructor', 'priest', 'admin'])}</p>
           <div className="mt-4 flex flex-wrap gap-4 justify-center md:justify-start">
             <div className="px-4 py-2 bg-primary/10 rounded-lg">
-              <p className="text-xs font-bold text-on-surface-variant">XP</p>
+              <p className="text-xs font-bold text-on-surface-variant">{t('xp')}</p>
               <p className="text-lg font-black text-primary">{student.totalXp}</p>
             </div>
             <div className="px-4 py-2 bg-secondary/10 rounded-lg">
-              <p className="text-xs font-bold text-on-surface-variant">Points</p>
+              <p className="text-xs font-bold text-on-surface-variant">{t('points')}</p>
               <p className="text-lg font-black text-secondary">{student.totalPoints}</p>
             </div>
           </div>
@@ -68,31 +69,31 @@ export default function StudentProfilePage() {
         {/* Personal & Education Info */}
         <div className="space-y-6">
           <div className="bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant p-6">
-            <h2 className="text-xl font-bold text-on-surface mb-4">Personal & Education</h2>
+            <h2 className="text-xl font-bold text-on-surface mb-4">{t('personalEducation')}</h2>
             <div className="space-y-3">
               <div className="flex justify-between border-b border-outline-variant pb-2">
-                <span className="text-on-surface-variant font-medium">Gender</span>
-                <span className="text-on-surface font-semibold">{student.gender || 'N/A'}</span>
+                <span className="text-on-surface-variant font-medium">{t('gender')}</span>
+                <span className="text-on-surface font-semibold">{known('genders', student.gender, ['male', 'female'])}</span>
               </div>
               <div className="flex justify-between border-b border-outline-variant pb-2">
-                <span className="text-on-surface-variant font-medium">Date of Birth</span>
-                <span className="text-on-surface font-semibold">{student.dateOfBirth ? new Date(student.dateOfBirth).toLocaleDateString() : 'N/A'}</span>
+                <span className="text-on-surface-variant font-medium">{t('dateOfBirth')}</span>
+                <span className="text-on-surface font-semibold">{student.dateOfBirth ? new Date(student.dateOfBirth).toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-US') : na}</span>
               </div>
               <div className="flex justify-between border-b border-outline-variant pb-2">
-                <span className="text-on-surface-variant font-medium">Phone</span>
-                <span className="text-on-surface font-semibold">{student.phone || 'N/A'}</span>
+                <span className="text-on-surface-variant font-medium">{t('phone')}</span>
+                <span className="text-on-surface font-semibold">{student.phone || na}</span>
               </div>
               <div className="flex justify-between border-b border-outline-variant pb-2">
-                <span className="text-on-surface-variant font-medium">Address</span>
-                <span className="text-on-surface font-semibold">{student.address || 'N/A'}</span>
+                <span className="text-on-surface-variant font-medium">{t('address')}</span>
+                <span className="text-on-surface font-semibold">{student.address || na}</span>
               </div>
               <div className="flex justify-between border-b border-outline-variant pb-2">
-                <span className="text-on-surface-variant font-medium">School</span>
-                <span className="text-on-surface font-semibold">{student.school || 'N/A'}</span>
+                <span className="text-on-surface-variant font-medium">{t('school')}</span>
+                <span className="text-on-surface font-semibold">{student.school || na}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-on-surface-variant font-medium">School Year</span>
-                <span className="text-on-surface font-semibold">{student.schoolYear || 'N/A'}</span>
+                <span className="text-on-surface-variant font-medium">{t('schoolYear')}</span>
+                <span className="text-on-surface font-semibold">{student.schoolYear || na}</span>
               </div>
             </div>
           </div>
@@ -101,14 +102,14 @@ export default function StudentProfilePage() {
         {/* Family & Church Info */}
         <div className="space-y-6">
           <div className="bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant p-6">
-            <h2 className="text-xl font-bold text-on-surface mb-4">Family</h2>
+            <h2 className="text-xl font-bold text-on-surface mb-4">{t('family')}</h2>
             <div className="space-y-3">
-              <h3 className="font-semibold text-primary">Parents</h3>
-              <p className="text-sm text-on-surface-variant">Linked via Family System (ID: {student.familyId || 'None'})</p>
+              <h3 className="font-semibold text-primary">{t('parents')}</h3>
+              <p className="text-sm text-on-surface-variant">{student.familyId ? t('linkedFamily', { id: student.familyId }) : t('noFamily')}</p>
               
-              <h3 className="font-semibold text-primary mt-4">Siblings</h3>
+              <h3 className="font-semibold text-primary mt-4">{t('siblings')}</h3>
               {siblings.length === 0 ? (
-                <p className="text-sm text-on-surface-variant">No siblings found in system.</p>
+                <p className="text-sm text-on-surface-variant">{t('noSiblings')}</p>
               ) : (
                 <div className="flex flex-col gap-2">
                   {siblings?.map(sib => (
@@ -121,25 +122,6 @@ export default function StudentProfilePage() {
             </div>
           </div>
 
-          {/* Private Notes */}
-          {['admin', 'priest', 'instructor'].includes(userRole) && (
-            <div className="bg-error/10 rounded-2xl shadow-sm border border-error/20 p-6">
-              <h2 className="text-xl font-bold text-error mb-4 flex items-center gap-2">
-                <span className="material-symbols-outlined">lock</span>
-                Private Notes
-              </h2>
-              <p className="text-sm text-on-surface-variant mb-4">
-                These notes are only visible to Admins, Priests, and Instructors.
-              </p>
-              <textarea 
-                className="w-full h-24 p-3 rounded-lg border border-outline-variant bg-surface-container-lowest text-sm"
-                placeholder="Add a private note about this student..."
-              ></textarea>
-              <button className="mt-2 bg-error text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-error/90">
-                Save Note
-              </button>
-            </div>
-          )}
         </div>
       </div>
     </div>
