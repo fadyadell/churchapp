@@ -3,9 +3,11 @@
 import { useState, useEffect } from 'react';
 import { Card, CardContent, Button, PageTransition, StaggerContainer, StaggerItem, Input, QRScanner, type ScanResult } from '@/components/ui';
 import { QRCodeSVG } from 'qrcode.react';
+import { useTranslations } from 'next-intl';
 import { useNotificationStore } from '@/stores/notifications.store';
 
 export default function InstructorAttendancePage() {
+  const t = useTranslations('instructorPages.attendance');
   const [qrToken, setQrToken] = useState<string | null>(null);
   const [classes, setClasses] = useState<any[]>([]);
   const [selectedClassId, setSelectedClassId] = useState('');
@@ -58,7 +60,7 @@ export default function InstructorAttendancePage() {
 
   const generateQr = async () => {
     if (!selectedClassId) {
-      addToast('Please select a class first', 'error');
+      addToast(t('selectClassFirst'), 'error');
       return;
     }
     try {
@@ -71,10 +73,10 @@ export default function InstructorAttendancePage() {
         const data = await res.json();
         setQrToken(data.token);
       } else {
-        addToast('Failed to generate QR code', 'error');
+        addToast(t('qrFailed'), 'error');
       }
     } catch (err) {
-      addToast('Failed to generate QR code', 'error');
+      addToast(t('qrFailed'), 'error');
     }
   };
 
@@ -89,7 +91,7 @@ export default function InstructorAttendancePage() {
       body: JSON.stringify({ studentId, classId: selectedClassId }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.message || 'Failed to check in');
+    if (!res.ok) throw new Error(data.message || t('checkInFailed'));
     setStudents((prev) => prev?.map((s) => (s.id === studentId ? { ...s, status: data.record?.status || 'present' } : s)));
     return data;
   };
@@ -97,16 +99,16 @@ export default function InstructorAttendancePage() {
   const handleScan = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!scanId || !selectedClassId) {
-      addToast('Choose a class and enter a student ID', 'error');
+      addToast(t('chooseClassAndId'), 'error');
       return;
     }
     setScanning(true);
     try {
       const data = await checkIn(scanId);
-      addToast(data.alreadyRecorded ? 'Already checked in today' : 'Check-in successful!', 'success');
+      addToast(data.alreadyRecorded ? t('alreadyCheckedIn') : t('checkInSuccess'), 'success');
       setScanId('');
     } catch (err: any) {
-      addToast(err?.message || 'An error occurred during check-in', 'error');
+      addToast(err?.message || t('checkInError'), 'error');
     } finally {
       setScanning(false);
     }
@@ -116,7 +118,7 @@ export default function InstructorAttendancePage() {
     if (result.success || result.alreadyCheckedIn) {
       const code = raw.trim().replace(/^joyfulpath:student:/, '');
       setStudents((prev) => prev?.map((s) => (s.id === code ? { ...s, status: 'present' } : s)));
-      addToast(result.success ? `${result.studentName} checked in` : result.error, 'success');
+      addToast(result.success ? t('studentCheckedIn', { name: result.studentName }) : result.error, 'success');
     } else {
       addToast(result.error, 'error');
     }
@@ -135,7 +137,7 @@ export default function InstructorAttendancePage() {
         status: s.status
       }));
       if (records.length === 0) {
-        addToast('No attendance marked', 'error');
+        addToast(t('noneMarked'), 'error');
         return;
       }
       const res = await fetch('/api/attendance/manual', {
@@ -148,12 +150,12 @@ export default function InstructorAttendancePage() {
       });
       const data = await res.json();
       if (res.ok) {
-        addToast('Attendance saved successfully', 'success');
+        addToast(t('saveSuccess'), 'success');
       } else {
-        addToast(data.message || 'Failed to save attendance', 'error');
+        addToast(data.message || t('saveFailed'), 'error');
       }
     } catch (err) {
-      addToast('An error occurred', 'error');
+      addToast(t('genericError'), 'error');
     } finally {
       setIsSaving(false);
     }
@@ -164,7 +166,7 @@ export default function InstructorAttendancePage() {
       <div className="flex justify-between items-center flex-wrap gap-4">
         <h1 className="text-2xl font-extrabold text-on-surface flex items-center gap-2">
           <span className="material-symbols-outlined text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>fact_check</span>
-          إدارة الغياب والحضور
+          {t('title')}
         </h1>
         <div className="flex items-center gap-4">
           <select 
@@ -172,10 +174,10 @@ export default function InstructorAttendancePage() {
             onChange={(e) => setSelectedClassId(e.target.value)}
             className="rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2 text-on-surface outline-none"
           >
-            <option value="">اختر الفصل...</option>
+            <option value="">{t('selectClass')}</option>
             {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
-          <Button variant="primary" onClick={generateQr} icon="qr_code_2" disabled={!selectedClassId}>إنشاء رمز الاستجابة السريعة (QR)</Button>
+          <Button variant="primary" onClick={generateQr} icon="qr_code_2" disabled={!selectedClassId}>{t('generateQr')}</Button>
         </div>
       </div>
 
@@ -184,8 +186,8 @@ export default function InstructorAttendancePage() {
           <Card className="border border-outline-variant bg-surface-container-lowest shadow-card">
             <CardContent className="p-6 space-y-4">
               <div className="flex justify-between items-center border-b border-outline-variant pb-3">
-                <h3 className="font-bold text-on-surface">قائمة الحضور — اليوم</h3>
-                <Button variant="success" size="sm" icon="save" onClick={saveAttendance} loading={isSaving}>حفظ الحضور</Button>
+                <h3 className="font-bold text-on-surface">{t('rosterToday')}</h3>
+                <Button variant="success" size="sm" icon="save" onClick={saveAttendance} loading={isSaving}>{t('save')}</Button>
               </div>
 
               {loading ? (
@@ -196,7 +198,7 @@ export default function InstructorAttendancePage() {
                 </div>
               ) : students.length === 0 ? (
                 <div className="text-center py-8 text-on-surface-variant font-medium">
-                  {selectedClassId ? 'لا يوجد مخدومين في هذا الفصل.' : 'اختر فصلاً لعرض المخدومين.'}
+                  {selectedClassId ? t('noStudents') : t('chooseClassToView')}
                 </div>
               ) : (
                 <div className="divide-y divide-outline-variant">
@@ -204,9 +206,9 @@ export default function InstructorAttendancePage() {
                     <div key={student.id} className="flex justify-between items-center py-3">
                       <span className="font-medium text-on-surface">{student.displayName || student.firstName + ' ' + student.lastName}</span>
                       <div className="flex gap-2">
-                        <Button onClick={() => markStudent(student.id, 'present')} variant={student.status === 'present' ? 'success' : 'ghost'} size="sm">حاضر</Button>
-                        <Button onClick={() => markStudent(student.id, 'absent')} variant={student.status === 'absent' ? 'danger' : 'ghost'} size="sm">غائب</Button>
-                        <Button onClick={() => markStudent(student.id, 'late')} variant={student.status === 'late' ? 'secondary' : 'ghost'} size="sm">متأخر</Button>
+                        <Button onClick={() => markStudent(student.id, 'present')} variant={student.status === 'present' ? 'success' : 'ghost'} size="sm">{t('present')}</Button>
+                        <Button onClick={() => markStudent(student.id, 'absent')} variant={student.status === 'absent' ? 'danger' : 'ghost'} size="sm">{t('absent')}</Button>
+                        <Button onClick={() => markStudent(student.id, 'late')} variant={student.status === 'late' ? 'secondary' : 'ghost'} size="sm">{t('late')}</Button>
                       </div>
                     </div>
                   ))}
@@ -219,23 +221,23 @@ export default function InstructorAttendancePage() {
         <StaggerItem>
           <Card className="border border-outline-variant bg-surface-container-lowest text-center h-full shadow-card">
             <CardContent className="p-8">
-              <h3 className="font-bold text-on-surface mb-4">تسجيل سريع</h3>
+              <h3 className="font-bold text-on-surface mb-4">{t('quickCheckIn')}</h3>
               
               <form onSubmit={handleScan} className="mb-6 space-y-3">
                 <Input
-                  placeholder="أدخل معرف المخدوم"
+                  placeholder={t('enterStudentId')}
                   value={scanId}
                   onChange={(e) => setScanId(e.target.value)}
                   disabled={scanning || !selectedClassId}
                 />
                 <Button type="submit" variant="secondary" fullWidth loading={scanning} icon="qr_code_scanner" disabled={!selectedClassId}>
-                  تسجيل المعرف
+                  {t('checkInId')}
                 </Button>
               </form>
 
               {selectedClassId && (
                 <div className="mb-6">
-                  <p className="text-xs font-bold text-on-surface-variant mb-2">امسح رمز المخدوم بالكاميرا</p>
+                  <p className="text-xs font-bold text-on-surface-variant mb-2">{t('scanWithCamera')}</p>
                   <QRScanner classId={selectedClassId} onResult={handleCameraScan} />
                 </div>
               )}
@@ -246,13 +248,13 @@ export default function InstructorAttendancePage() {
                     <div className="bg-white mx-auto p-3 border-4 border-primary rounded-xl shadow-inner inline-block">
                       <QRCodeSVG value={`joyfulpath:class:${qrToken}`} size={180} />
                     </div>
-                    <p className="text-xs text-on-surface-variant">يمكن للمخدومين مسح هذا الرمز من صفحة الحضور لتسجيل حضورهم بأنفسهم خلال ١٥ دقيقة.</p>
-                    <Button variant="outline" size="sm" onClick={() => setQrToken(null)}>إغلاق</Button>
+                    <p className="text-xs text-on-surface-variant">{t('qrHint')}</p>
+                    <Button variant="outline" size="sm" onClick={() => setQrToken(null)}>{t('close')}</Button>
                   </div>
                 ) : (
                   <div className="py-4 text-on-surface-variant">
                     <span className="material-symbols-outlined text-[48px] mb-2 opacity-50">qr_code_scanner</span>
-                    <p className="text-sm">قم بإنشاء رمز لعرضه على الشاشة.</p>
+                    <p className="text-sm">{t('generateHint')}</p>
                   </div>
                 )}
               </div>

@@ -3,8 +3,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, Button, PageTransition, StaggerContainer, StaggerItem } from '@/components/ui';
 import { useNotificationStore } from '@/stores/notifications.store';
+import { useTranslations } from 'next-intl';
 
 export default function InstructorPrayerRequestsPage() {
+  const t = useTranslations('instructorPages.prayerRequests');
   const [requests, setRequests] = useState<any[]>([]);
   const [responses, setResponses] = useState<Record<string, string>>({});
   const addToast = useNotificationStore(s => s.addToast);
@@ -13,7 +15,8 @@ export default function InstructorPrayerRequestsPage() {
     try {
       const res = await fetch('/api/prayer-requests');
       if (res.ok) {
-        setRequests(await res.json());
+        const data = await res.json();
+        setRequests(Array.isArray(data) ? data : []);
       }
     } catch (e) {
       console.error(e);
@@ -32,13 +35,13 @@ export default function InstructorPrayerRequestsPage() {
         body: JSON.stringify({ isAddressed: true })
       });
       if (res.ok) {
-        addToast('Marked as answered', 'success');
+        addToast(t('markedAnswered'), 'success');
         fetchRequests();
       } else {
-        addToast('Failed to mark as answered', 'error');
+        addToast(t('markFailed'), 'error');
       }
     } catch (e) {
-      addToast('Error occurred', 'error');
+      addToast(t('genericError'), 'error');
     }
   };
 
@@ -53,14 +56,14 @@ export default function InstructorPrayerRequestsPage() {
         body: JSON.stringify({ isAddressed: true, response: responseText })
       });
       if (res.ok) {
-        addToast('Reply sent successfully', 'success');
+        addToast(t('replySent'), 'success');
         setResponses(prev => ({ ...prev, [id]: '' }));
         fetchRequests();
       } else {
-        addToast('Failed to send reply', 'error');
+        addToast(t('replyFailed'), 'error');
       }
     } catch (e) {
-      addToast('Error occurred', 'error');
+      addToast(t('genericError'), 'error');
     }
   };
 
@@ -68,8 +71,12 @@ export default function InstructorPrayerRequestsPage() {
     <PageTransition className="space-y-6 max-w-4xl mx-auto">
       <h1 className="text-2xl font-extrabold text-on-surface flex items-center gap-2">
         <span className="material-symbols-outlined text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>volunteer_activism</span>
-        Class Prayer Requests
+        {t('title')}
       </h1>
+
+      {requests.length === 0 && (
+        <p className="text-center py-12 text-sm text-on-surface-variant">{t('empty')}</p>
+      )}
 
       <StaggerContainer className="space-y-4">
         {requests?.map(req => (
@@ -78,15 +85,15 @@ export default function InstructorPrayerRequestsPage() {
               <CardContent className="p-6">
                 <div className="flex justify-between items-start mb-2">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-on-surface">{req.student?.firstName} {req.student?.lastName}</span>
-                    {req.isPrivate && <span className="text-[10px] font-bold bg-error/10 text-error px-2 py-0.5 rounded uppercase">Private</span>}
+                    <span className="font-bold text-on-surface">{req.studentName || `${req.student?.firstName ?? ''} ${req.student?.lastName ?? ''}`.trim()}</span>
+                    {req.isPrivate && <span className="text-[10px] font-bold bg-error/10 text-error px-2 py-0.5 rounded uppercase">{t('private')}</span>}
                   </div>
                   {req.isAddressed ? (
                     <span className="text-xs font-bold text-success flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[16px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span> Answered
+                      <span className="material-symbols-outlined text-[16px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span> {t('answered')}
                     </span>
                   ) : (
-                    <Button variant="ghost" size="sm" onClick={() => handleMarkAnswered(req.id)}>Mark Answered</Button>
+                    <Button variant="ghost" size="sm" onClick={() => handleMarkAnswered(req.id)}>{t('markAnswered')}</Button>
                   )}
                 </div>
                 <p className="text-on-surface text-sm italic">&ldquo;{req.body}&rdquo;</p>
@@ -96,11 +103,11 @@ export default function InstructorPrayerRequestsPage() {
                     <textarea 
                       rows={2} 
                       className="w-full p-2 border border-outline-variant rounded text-sm bg-surface-container-lowest text-on-surface mb-2" 
-                      placeholder="Write a response or encouragement..."
+                      placeholder={t('replyPlaceholder')}
                       value={responses[req.id] || ''}
                       onChange={(e) => setResponses(prev => ({ ...prev, [req.id]: e.target.value }))}
                     />
-                    <Button variant="primary" size="sm" icon="send" onClick={() => handleSendReply(req.id)}>Send Reply</Button>
+                    <Button variant="primary" size="sm" icon="send" onClick={() => handleSendReply(req.id)}>{t('sendReply')}</Button>
                   </div>
                 )}
               </CardContent>

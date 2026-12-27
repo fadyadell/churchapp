@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo, useCallback, useEffect } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Card, CardContent, CardTitle, Button, Modal, Input, SearchBar } from '@/components/ui';
 import { useNotificationStore } from '@/stores/notifications.store';
 
@@ -9,6 +9,12 @@ export default function InstructorStorePage() {
   const tNav = useTranslations('nav');
   const tRewards = useTranslations('rewards');
   const tCommon = useTranslations('common');
+  const t = useTranslations('instructorPages.store');
+  const locale = useLocale();
+  const isAr = locale === 'ar';
+  const dateLocale = isAr ? 'ar-EG' : 'en-US';
+  const statusLabel = (s: string) => (['pending', 'approved', 'fulfilled', 'rejected'].includes(s) ? t(`status.${s}`) : s);
+  const typeLabel = (s: string) => (s === 'digital' || s === 'physical' ? t(`type.${s}`) : s);
 
   const [rewards, setRewards] = useState<any[]>([]);
   const [redemptions, setRedemptions] = useState<any[]>([]);
@@ -87,7 +93,7 @@ export default function InstructorStorePage() {
   const handleCreate = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title || !titleAr || !description || !descriptionAr) {
-      addToast('Error: Please fill all fields!', 'error');
+      addToast(t('fillAll'), 'error');
       return;
     }
 
@@ -116,12 +122,12 @@ export default function InstructorStorePage() {
         setIcon('emoji_events');
         setImageUrl('');
       } else {
-        addToast('Failed to create reward', 'error');
+        addToast(t('createFailed'), 'error');
       }
     } catch (error) {
-      addToast('Error occurred', 'error');
+      addToast(t('genericError'), 'error');
     }
-  }, [title, titleAr, description, descriptionAr, pointsCost, stock, type, icon, imageUrl, addToast, tRewards, fetchData]);
+  }, [t, title, titleAr, description, descriptionAr, pointsCost, stock, type, icon, imageUrl, addToast, tRewards, fetchData]);
 
   const handleProcessSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
@@ -136,18 +142,18 @@ export default function InstructorStorePage() {
       });
 
       if (res.ok) {
-        addToast(`Redemption ${processStatus} successfully!`, 'success');
+        addToast(processStatus === 'approved' ? t('approvedSuccess') : t('rejectedSuccess'), 'success');
         setIsFeedbackOpen(false);
         setSelectedRedId(null);
         setFeedback('');
         fetchData();
       } else {
-        addToast('Failed to process redemption', 'error');
+        addToast(t('processFailed'), 'error');
       }
     } catch (error) {
-      addToast('Error occurred', 'error');
+      addToast(t('genericError'), 'error');
     }
-  }, [selectedRedId, processStatus, feedback, addToast, fetchData]);
+  }, [t, selectedRedId, processStatus, feedback, addToast, fetchData]);
 
   const openProcessModal = useCallback((id: string, status: 'approved' | 'rejected') => {
     setSelectedRedId(id);
@@ -183,7 +189,7 @@ export default function InstructorStorePage() {
                 : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
             }`}
           >
-            Store Catalog ({rewards.length})
+            {t('catalogTab', { count: rewards.length })}
           </button>
           <button
             onClick={() => setActiveTab('queue')}
@@ -193,13 +199,13 @@ export default function InstructorStorePage() {
                 : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
             }`}
           >
-            Redemption Requests ({redemptions.length})
+            {t('queueTab', { count: redemptions.length })}
           </button>
         </div>
 
         <SearchBar
           onSearch={handleSearch}
-          placeholder={activeTab === 'catalog' ? "Search store catalog..." : "Search redemption requests..."}
+          placeholder={activeTab === 'catalog' ? t('searchCatalog') : t('searchQueue')}
           resultCount={activeTab === 'catalog' ? filteredRewards.length : filteredRedemptions.length}
           totalCount={activeTab === 'catalog' ? rewards.length : redemptions.length}
           className="w-full sm:w-80"
@@ -209,6 +215,9 @@ export default function InstructorStorePage() {
       {/* ── TAB: CATALOG ──────────────────────────────────────────────────────── */}
       {activeTab === 'catalog' && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {filteredRewards.length === 0 && (
+            <p className="col-span-full text-center py-12 text-sm text-on-surface-variant">{t('emptyCatalog')}</p>
+          )}
           {filteredRewards?.map((item) => (
             <Card key={item.id} className="border border-outline-variant bg-surface-container-lowest shadow-sm flex flex-col justify-between">
               <CardContent className="p-6 space-y-4">
@@ -217,7 +226,7 @@ export default function InstructorStorePage() {
                     {item.imageUrl ? (
                       <img src={item.imageUrl} alt={item.title} className="w-full h-full object-cover" />
                     ) : (
-                      <span className="material-symbols-outlined text-[32px] text-primary">{item.icon}</span>
+                      <span className="material-symbols-outlined text-[32px] text-primary">{item.icon || 'redeem'}</span>
                     )}
                   </div>
                   <span className="text-xs font-black bg-secondary/10 text-secondary px-2.5 py-1 rounded-full border border-secondary/20">
@@ -227,14 +236,14 @@ export default function InstructorStorePage() {
 
                 <div className="space-y-1">
                   <CardTitle className="text-lg font-black text-on-surface">
-                    {item.title}
+                    {isAr && item.titleAr ? item.titleAr : item.title}
                   </CardTitle>
-                  <p className="text-xs text-on-surface-variant line-clamp-2">{item.description}</p>
+                  <p className="text-xs text-on-surface-variant line-clamp-2">{isAr && item.descriptionAr ? item.descriptionAr : item.description}</p>
                 </div>
 
                 <div className="flex justify-between items-center text-xs font-bold text-outline pt-2 border-t border-outline-variant/60">
                   <span>{tRewards('stockLabel', { stock: item.stock })}</span>
-                  <span className="capitalize">{item.type}</span>
+                  <span className="capitalize">{typeLabel(item.type)}</span>
                 </div>
               </CardContent>
             </Card>
@@ -245,16 +254,23 @@ export default function InstructorStorePage() {
       {/* ── TAB: REDEMPTION QUEUE ───────────────────────────────────────────── */}
       {activeTab === 'queue' && (
         <div className="grid grid-cols-1 gap-4">
+          {filteredRedemptions.length === 0 && (
+            <p className="text-center py-12 text-sm text-on-surface-variant">{t('emptyQueue')}</p>
+          )}
           {filteredRedemptions?.map((red) => (
             <Card key={red.id} className="border border-outline-variant bg-surface-container-lowest shadow-sm">
               <CardContent className="p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-black text-on-surface">{red.studentName}</span>
-                    <span className="text-xs text-outline">• {red.createdAt}</span>
+                    <span className="text-xs text-outline">• {new Date(red.createdAt).toLocaleString(dateLocale, { dateStyle: 'medium', timeStyle: 'short' })}</span>
                   </div>
                   <p className="text-xs text-on-surface-variant font-medium">
-                    Requested: <strong className="text-on-surface">{red.itemTitle}</strong> ({red.pointsCost} pts)
+                    {t.rich('requested', {
+                      item: isAr && red.itemTitleAr ? red.itemTitleAr : red.itemTitle,
+                      points: red.pointsCost,
+                      strong: (chunks) => <strong className="text-on-surface">{chunks}</strong>,
+                    })}
                   </p>
                 </div>
 
@@ -267,21 +283,21 @@ export default function InstructorStorePage() {
                         className="text-error border-error/30 hover:bg-error/10"
                         onClick={() => openProcessModal(red.id, 'rejected')}
                       >
-                        Reject
+                        {t('reject')}
                       </Button>
                       <Button
                         variant="primary"
                         size="sm"
                         onClick={() => openProcessModal(red.id, 'approved')}
                       >
-                        Approve
+                        {t('approve')}
                       </Button>
                     </>
                   ) : (
                     <span className={`text-xs font-extrabold capitalize px-3 py-1 rounded-full ${
                       red.status === 'approved' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
                     }`}>
-                      {red.status}
+                      {statusLabel(red.status)}
                     </span>
                   )}
                 </div>
@@ -298,21 +314,21 @@ export default function InstructorStorePage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-on-surface-variant">{tRewards('itemNameEn')}</label>
-                <Input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Coptic Cross Keychain" />
+                <Input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('titleEnPlaceholder')} />
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-on-surface-variant">{tRewards('itemNameAr')}</label>
-                <Input required value={titleAr} onChange={(e) => setTitleAr(e.target.value)} placeholder="مثال: ميدالية صليب قبطي" />
+                <Input required value={titleAr} onChange={(e) => setTitleAr(e.target.value)} placeholder={t('titleArPlaceholder')} />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-on-surface-variant">Description (English)</label>
+                <label className="text-xs font-bold text-on-surface-variant">{t('descriptionEn')}</label>
                 <Input required value={description} onChange={(e) => setDescription(e.target.value)} />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-on-surface-variant">Description (Arabic)</label>
+                <label className="text-xs font-bold text-on-surface-variant">{t('descriptionAr')}</label>
                 <Input required value={descriptionAr} onChange={(e) => setDescriptionAr(e.target.value)} />
               </div>
             </div>
@@ -333,7 +349,7 @@ export default function InstructorStorePage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-on-surface-variant">Image URL (Optional)</label>
+              <label className="text-xs font-bold text-on-surface-variant">{t('imageUrl')}</label>
               <Input value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://example.com/image.jpg" />
             </div>
 
@@ -351,13 +367,13 @@ export default function InstructorStorePage() {
 
       {/* Process Redemption Modal */}
       {isFeedbackOpen && (
-        <Modal isOpen={true} onClose={() => setIsFeedbackOpen(false)} title={`Confirm ${processStatus}`}>
+        <Modal isOpen={true} onClose={() => setIsFeedbackOpen(false)} title={processStatus === 'approved' ? t('confirmApprove') : t('confirmReject')}>
           <form onSubmit={handleProcessSubmit} className="space-y-4 pt-2">
             <p className="text-xs text-on-surface-variant">
-              Provide feedback or instructions for the student regarding this redemption request:
+              {t('feedbackHint')}
             </p>
             <Input
-              placeholder="e.g. Pick up at Sunday School desk after liturgy"
+              placeholder={t('feedbackPlaceholder')}
               value={feedback}
               onChange={(e) => setFeedback(e.target.value)}
             />
@@ -366,7 +382,7 @@ export default function InstructorStorePage() {
                 {tCommon('cancel')}
               </Button>
               <Button variant="primary" size="sm" type="submit">
-                Submit Process
+                {t('submitProcess')}
               </Button>
             </div>
           </form>

@@ -4,8 +4,18 @@ import { Card, CardContent, Button } from '@/components/ui';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { useNotificationStore } from '@/stores/notifications.store';
+import { useTranslations } from 'next-intl';
+
+/** Stored category values (kept in English); labels come from translations. */
+const CATEGORIES = [
+  { value: 'Old Testament', key: 'oldTestament' },
+  { value: 'New Testament', key: 'newTestament' },
+  { value: 'Church History', key: 'churchHistory' },
+  { value: 'Dogma', key: 'dogma' },
+] as const;
 
 export default function NewLessonPage() {
+  const t = useTranslations('instructorPages.newLesson');
   const router = useRouter();
   const addToast = useNotificationStore((s: any) => s.addToast);
   const [classes, setClasses] = useState<any[]>([]);
@@ -27,9 +37,12 @@ export default function NewLessonPage() {
         const res = await fetch('/api/classes');
         if (res.ok) {
           const data = await res.json();
-          setClasses(data);
-          if (data.length > 0) {
-            setForm((prev) => ({ ...prev, classId: data[0].id }));
+          const arr = Array.isArray(data) ? data : data?.data || [];
+          setClasses(arr);
+          const wanted = new URLSearchParams(window.location.search).get('classId');
+          const initial = arr.find((c: any) => c.id === wanted) || arr[0];
+          if (initial) {
+            setForm((prev) => ({ ...prev, classId: initial.id }));
           }
         }
       } catch (e) {
@@ -42,7 +55,7 @@ export default function NewLessonPage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.classId) {
-      addToast('Please select a class first.', 'error');
+      addToast(t('selectClassFirst'), 'error');
       return;
     }
     setIsSubmitting(true);
@@ -65,7 +78,7 @@ export default function NewLessonPage() {
       });
 
       if (!lessonRes.ok) {
-        throw new Error('Failed to create lesson');
+        throw new Error(t('failed'));
       }
 
       const lesson = await lessonRes.json();
@@ -83,10 +96,10 @@ export default function NewLessonPage() {
         }
       }
 
-      addToast('Lesson created successfully!', 'success');
+      addToast(t('success'), 'success');
       router.back();
     } catch (e: any) {
-      addToast(e.message || 'An error occurred', 'error');
+      addToast(e.message || t('genericError'), 'error');
     } finally {
       setIsSubmitting(false);
     }
@@ -96,78 +109,77 @@ export default function NewLessonPage() {
     <div className="space-y-6 max-w-3xl mx-auto animate-[slide-up_0.4s_ease-out]">
       <h1 className="text-2xl font-extrabold flex items-center gap-2">
         <span className="material-symbols-outlined text-primary">menu_book</span>
-        Create New Lesson
+        {t('title')}
       </h1>
 
       <Card className="border border-outline-variant bg-surface-container-lowest">
         <CardContent className="p-6">
           <form onSubmit={handleSave} className="space-y-4">
             <div>
-              <label className="block text-sm font-bold mb-1">Class *</label>
+              <label className="block text-sm font-bold mb-1">{t('classLabel')} *</label>
               <select
                 required
                 value={form.classId}
                 onChange={(e) => setForm({ ...form, classId: e.target.value })}
                 className="w-full p-2 border border-outline-variant rounded-md bg-surface-container-lowest"
               >
-                {classes.length === 0 && <option value="">No classes available</option>}
+                {classes.length === 0 && <option value="">{t('noClasses')}</option>}
                 {classes?.map(c => (
-                  <option key={c.id} value={c.id}>{c.nameEn} ({c.gradeLevel})</option>
+                  <option key={c.id} value={c.id}>{c.name}{c.gradeLevel ? ` (${c.gradeLevel})` : ''}</option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label className="block text-sm font-bold mb-1">Title *</label>
+              <label className="block text-sm font-bold mb-1">{t('titleLabel')} *</label>
               <input 
                 type="text" 
                 required 
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
                 className="w-full p-2 border border-outline-variant rounded-md bg-surface-container-lowest" 
-                placeholder="e.g. The Exodus" 
+                placeholder={t('titlePlaceholder')} 
               />
             </div>
             
             <div>
-              <label className="block text-sm font-bold mb-1">Category</label>
+              <label className="block text-sm font-bold mb-1">{t('categoryLabel')}</label>
               <select 
                 value={form.category}
                 onChange={(e) => setForm({ ...form, category: e.target.value })}
                 className="w-full p-2 border border-outline-variant rounded-md bg-surface-container-lowest"
               >
-                <option>Old Testament</option>
-                <option>New Testament</option>
-                <option>Church History</option>
-                <option>Dogma</option>
+                {CATEGORIES.map((c) => (
+                  <option key={c.value} value={c.value}>{t(`categories.${c.key}`)}</option>
+                ))}
               </select>
             </div>
 
             <div>
-              <label className="block text-sm font-bold mb-1">Content *</label>
+              <label className="block text-sm font-bold mb-1">{t('contentLabel')} *</label>
               <textarea 
                 required 
                 rows={6} 
                 value={form.content}
                 onChange={(e) => setForm({ ...form, content: e.target.value })}
                 className="w-full p-2 border border-outline-variant rounded-md bg-surface-container-lowest" 
-                placeholder="Write the lesson content here..." 
+                placeholder={t('contentPlaceholder')} 
               />
             </div>
 
             <div>
-              <label className="block text-sm font-bold mb-1">Bible References</label>
+              <label className="block text-sm font-bold mb-1">{t('bibleLabel')}</label>
               <input 
                 type="text" 
                 value={form.bibleReferences}
                 onChange={(e) => setForm({ ...form, bibleReferences: e.target.value })}
                 className="w-full p-2 border border-outline-variant rounded-md bg-surface-container-lowest" 
-                placeholder="e.g. Exodus 14:1-31" 
+                placeholder={t('biblePlaceholder')} 
               />
             </div>
 
             <div className="pt-4 border-t border-outline-variant">
-              <h3 className="text-sm font-bold mb-2">Attachments (Audio, Video, PDF)</h3>
+              <h3 className="text-sm font-bold mb-2">{t('attachments')}</h3>
               <input 
                 type="file" 
                 multiple 
@@ -177,9 +189,9 @@ export default function NewLessonPage() {
             </div>
 
             <div className="flex justify-end gap-3 pt-4">
-              <Button type="button" variant="outline" onClick={() => router.back()} disabled={isSubmitting}>Cancel</Button>
+              <Button type="button" variant="outline" onClick={() => router.back()} disabled={isSubmitting}>{t('cancel')}</Button>
               <Button type="submit" variant="primary" disabled={isSubmitting}>
-                {isSubmitting ? 'Publishing...' : 'Publish Lesson'}
+                {isSubmitting ? t('publishing') : t('publish')}
               </Button>
             </div>
           </form>
