@@ -8,6 +8,7 @@ import { useApiData } from '@/hooks/useApiData';
 /** Quick check-in: pick a class, then scan each student's personal QR code. */
 export default function AdminQRPage() {
   const tQr = useTranslations('qr');
+  const t = useTranslations('adminPages.qr');
   const { data } = useApiData<any>('/classes');
   const classes: any[] = Array.isArray(data) ? data : data?.data || [];
   const [classId, setClassId] = useState('');
@@ -33,7 +34,7 @@ export default function AdminQRPage() {
         onChange={(e) => setClassId(e.target.value)}
         className="w-full max-w-sm h-11 px-3 rounded-xl border border-outline-variant bg-surface-container text-sm font-bold"
       >
-        <option value="">{classes.length ? 'Choose a class (or leave empty to use each student’s class)' : 'Loading classes…'}</option>
+        <option value="">{classes.length ? t('chooseClass') : t('loadingClasses')}</option>
         {classes.map((c) => (
           <option key={c.id} value={c.id}>
             {c.name}

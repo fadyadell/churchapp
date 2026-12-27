@@ -5,50 +5,58 @@ import { useTranslations, useLocale } from 'next-intl';
 import { Card, CardContent, CardTitle, Button, Modal, SearchBar } from '@/components/ui';
 import { useNotificationStore } from '@/stores/notifications.store';
 
-interface SubmissionFile {
-  name: string;
-  size: string;
-  type: string;
-}
-
 interface Submission {
   id: string;
   studentName: string;
-  taskTitleEn: string;
-  taskTitleAr: string;
+  taskTitle: string;
   submissionText: string;
   submittedAt: string;
   points: number;
-  attachedFiles: SubmissionFile[];
+  attachmentUrl: string | null;
 }
 
+const REVIEWED = ['accepted', 'approved', 'rejected'];
 
-
-const FILE_ICONS: Record<string, { icon: string; color: string }> = {
-  image: { icon: 'image', color: 'text-blue-500 bg-blue-50' },
-  audio: { icon: 'headphones', color: 'text-purple-500 bg-purple-50' },
-  video: { icon: 'videocam', color: 'text-teal-500 bg-teal-50' },
-  application: { icon: 'description', color: 'text-orange-500 bg-orange-50' },
+/** File name shown for an attachment link. */
+const fileNameOf = (url: string) => {
+  try {
+    return decodeURIComponent(url.split('?')[0].split('/').pop() || url);
+  } catch {
+    return url;
+  }
 };
 
-export default function InstructorTasks() {
+/** API submission -> this page's row. */
+function fromApi(s: any): Submission {
+  return {
+    id: s.id,
+    studentName: s.studentName || '',
+    taskTitle: s.taskTitleEn || s.taskTitleAr || '',
+    submissionText: s.submissionText || '',
+    submittedAt: s.submittedAt,
+    points: s.points ?? 0,
+    attachmentUrl: s.attachmentUrl || null,
+  };
+}
+
+export default function AdminTasks() {
   const tTasks = useTranslations('tasks');
   const tCommon = useTranslations('common');
+  const t = useTranslations('adminPages.tasks');
   const addToast = useNotificationStore(s => s.addToast);
 
   const locale = useLocale();
-  const isAr = locale === 'ar';
+  const dateLocale = locale === 'ar' ? 'ar-EG' : 'en-US';
   const [submissions, setSubmissions] = useState<Submission[]>([]);
-  const [classes, setClasses] = useState<{id: string, nameEn: string, nameAr: string}[]>([]);
+  const [classes, setClasses] = useState<{ id: string; name: string }[]>([]);
   const [selectedSub, setSelectedSub] = useState<Submission | null>(null);
   const [feedback, setFeedback] = useState('');
-  const [downloadingFile, setDownloadingFile] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
   // Task creation states
   const [isCreatingTask, setIsCreatingTask] = useState(false);
-  const [newTaskTitleEn, setNewTaskTitleEn] = useState('');
-  const [newTaskTitleAr, setNewTaskTitleAr] = useState('');
+  const [newTaskTitle, setNewTaskTitle] = useState('');
+  const [newTaskDescription, setNewTaskDescription] = useState('');
   const [newTaskPoints, setNewTaskPoints] = useState('30');
   const [newTaskClassId, setNewTaskClassId] = useState('');
 
@@ -57,7 +65,9 @@ export default function InstructorTasks() {
       const res = await fetch('/api/tasks/submissions');
       if (res.ok) {
         const data = await res.json();
-        setSubmissions(data);
+        const list: any[] = Array.isArray(data) ? data : data?.data || [];
+        // Only submissions that still need a review.
+        setSubmissions(list.filter((s) => !REVIEWED.includes(s.status)).map(fromApi));
       }
     } catch (e) {
       console.error(e);
@@ -71,8 +81,9 @@ export default function InstructorTasks() {
         const res = await fetch('/api/classes');
         if (res.ok) {
           const data = await res.json();
-          setClasses((Array.isArray(data) ? data : data?.data || []));
-          if (data.length > 0) setNewTaskClassId(data[0].id);
+          const list = Array.isArray(data) ? data : data?.data || [];
+          setClasses(list);
+          if (list.length > 0) setNewTaskClassId(list[0].id);
         }
       } catch (e) {}
     }
@@ -86,10 +97,9 @@ export default function InstructorTasks() {
   const filteredSubmissions = useMemo(() => {
     if (!searchQuery) return submissions;
     const q = searchQuery.toLowerCase();
-    return submissions?.filter((sub) =>
+    return submissions.filter((sub) =>
       sub.studentName.toLowerCase().includes(q) ||
-      sub.taskTitleEn.toLowerCase().includes(q) ||
-      sub.taskTitleAr.toLowerCase().includes(q) ||
+      sub.taskTitle.toLowerCase().includes(q) ||
       sub.submissionText.toLowerCase().includes(q)
     );
   }, [submissions, searchQuery]);
@@ -103,7 +113,7 @@ export default function InstructorTasks() {
         body: JSON.stringify({ status: approved ? 'accepted' : 'rejected', feedback })
       });
       if (res.ok) {
-        setSubmissions((prev) => prev?.filter((sub) => sub.id !== id));
+        setSubmissions((prev) => prev.filter((sub) => sub.id !== id));
         setSelectedSub(null);
         setFeedback('');
         addToast(
@@ -111,54 +121,45 @@ export default function InstructorTasks() {
           'success'
         );
       } else {
-        addToast('Failed to review submission', 'error');
+        addToast(t('reviewFailed'), 'error');
       }
     } catch (e) {
-      addToast('Error occurred', 'error');
+      addToast(tCommon('error'), 'error');
     }
-  }, [addToast, tTasks, feedback]);
-
-  const handleDownloadFile = useCallback((fileName: string) => {
-    setDownloadingFile(fileName);
-    setTimeout(() => {
-      setDownloadingFile(null);
-      addToast(isAr ? `تم تنزيل: ${fileName}` : `Downloaded: ${fileName}`, 'success');
-    }, 1000);
-  }, [addToast, isAr]);
+  }, [addToast, tTasks, tCommon, t, feedback]);
 
   const handleCreateTask = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTaskTitleEn.trim() || !newTaskTitleAr.trim() || !newTaskClassId) return;
-    
+    if (!newTaskTitle.trim() || !newTaskDescription.trim() || !newTaskClassId) return;
+
     try {
       const res = await fetch('/api/tasks', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          taskTitleEn: newTaskTitleEn,
-          taskTitleAr: newTaskTitleAr,
-          points: parseInt(newTaskPoints) || 30,
           classId: newTaskClassId,
+          title: newTaskTitle.trim(),
+          description: newTaskDescription.trim(),
+          taskType: 'homework',
+          pointsReward: parseInt(newTaskPoints) || 0,
         })
       });
-      
+
       if (res.ok) {
-        addToast(isAr ? 'تم إنشاء المهمة بنجاح' : 'Task created successfully', 'success');
+        addToast(t('created'), 'success');
         setIsCreatingTask(false);
-        setNewTaskTitleEn('');
-        setNewTaskTitleAr('');
+        setNewTaskTitle('');
+        setNewTaskDescription('');
       } else {
-        addToast('Failed to create task', 'error');
+        const err = await res.json().catch(() => ({}));
+        addToast(err?.message ? String(err.message) : t('createFailed'), 'error');
       }
     } catch (e) {
-      addToast('Error occurred', 'error');
+      addToast(tCommon('error'), 'error');
     }
-  }, [newTaskTitleEn, newTaskTitleAr, newTaskPoints, newTaskClassId, addToast, isAr]);
+  }, [newTaskTitle, newTaskDescription, newTaskPoints, newTaskClassId, addToast, t, tCommon]);
 
-  const getFileIcon = (type: string) => {
-    const category = type.split('/')[0];
-    return FILE_ICONS[category] || FILE_ICONS.application;
-  };
+  const attachmentCount = submissions.filter((s) => s.attachmentUrl).length;
 
   return (
     <div className="space-y-6 animate-[slide-up_0.4s_ease-out]">
@@ -176,7 +177,7 @@ export default function InstructorTasks() {
           className="bg-primary text-on-primary px-6 h-11"
         >
           <span className="material-symbols-outlined me-2">add</span>
-          {isAr ? 'إنشاء مهمة جديدة' : 'Create New Task'}
+          {t('createTask')}
         </Button>
       </div>
 
@@ -196,7 +197,7 @@ export default function InstructorTasks() {
           </div>
           <div>
             <p className="text-2xl font-extrabold text-on-surface">{submissions.length}</p>
-            <p className="text-[10px] uppercase font-bold text-on-surface-variant tracking-wider">{isAr ? 'في الانتظار' : 'Pending'}</p>
+            <p className="text-[10px] uppercase font-bold text-on-surface-variant tracking-wider">{t('pending')}</p>
           </div>
         </div>
         <div className="flex items-center gap-3 p-4 bg-surface-container-lowest border border-outline-variant rounded-xl">
@@ -204,8 +205,8 @@ export default function InstructorTasks() {
             <span className="material-symbols-outlined text-[22px] text-blue-500" style={{ fontVariationSettings: "'FILL' 1" }}>attach_file</span>
           </div>
           <div>
-            <p className="text-2xl font-extrabold text-on-surface">{submissions.reduce((acc, s) => acc + s.attachedFiles.length, 0)}</p>
-            <p className="text-[10px] uppercase font-bold text-on-surface-variant tracking-wider">{isAr ? 'مرفقات' : 'Attachments'}</p>
+            <p className="text-2xl font-extrabold text-on-surface">{attachmentCount}</p>
+            <p className="text-[10px] uppercase font-bold text-on-surface-variant tracking-wider">{t('attachments')}</p>
           </div>
         </div>
         <div className="flex items-center gap-3 p-4 bg-surface-container-lowest border border-outline-variant rounded-xl">
@@ -213,71 +214,58 @@ export default function InstructorTasks() {
             <span className="material-symbols-outlined text-[22px] text-green-600" style={{ fontVariationSettings: "'FILL' 1" }}>groups</span>
           </div>
           <div>
-            <p className="text-2xl font-extrabold text-on-surface">{new Set(submissions?.map(s => s.studentName)).size}</p>
-            <p className="text-[10px] uppercase font-bold text-on-surface-variant tracking-wider">{isAr ? 'طلاب' : 'Students'}</p>
+            <p className="text-2xl font-extrabold text-on-surface">{new Set(submissions.map(s => s.studentName)).size}</p>
+            <p className="text-[10px] uppercase font-bold text-on-surface-variant tracking-wider">{t('students')}</p>
           </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4">
-        {filteredSubmissions?.map((sub) => {
-          const title = isAr ? sub.taskTitleAr : sub.taskTitleEn;
-
-          return (
-            <Card key={sub.id} className="border border-outline-variant bg-surface-container-lowest shadow-sm">
-              <CardContent className="p-6 space-y-4">
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  <div className="space-y-3 flex-1">
-                    <div className="flex items-center gap-3">
-                      <span className="text-xs font-black text-primary bg-primary/10 px-2.5 py-1 rounded-full border border-primary/20">
-                        {sub.studentName}
-                      </span>
-                      <span className="text-xs font-bold text-outline">
-                        {tTasks('submittedAt', { time: new Date(sub.submittedAt).toLocaleTimeString() })}
-                      </span>
-                    </div>
-
-                    <div className="space-y-1">
-                      <CardTitle className="text-lg font-black text-on-surface leading-tight">
-                        {title}
-                      </CardTitle>
-                      <p className="text-xs text-on-surface-variant line-clamp-2">
-                        {sub.submissionText}
-                      </p>
-                    </div>
+        {filteredSubmissions.map((sub) => (
+          <Card key={sub.id} className="border border-outline-variant bg-surface-container-lowest shadow-sm">
+            <CardContent className="p-6 space-y-4">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="space-y-3 flex-1">
+                  <div className="flex items-center gap-3">
+                    <span className="text-xs font-black text-primary bg-primary/10 px-2.5 py-1 rounded-full border border-primary/20">
+                      {sub.studentName}
+                    </span>
+                    <span className="text-xs font-bold text-outline">
+                      {tTasks('submittedAt', { time: new Date(sub.submittedAt).toLocaleString(dateLocale, { dateStyle: 'medium', timeStyle: 'short' }) })}
+                    </span>
                   </div>
 
-                  <div className="flex items-center">
-                    <Button variant="primary" size="sm" onClick={() => setSelectedSub(sub)}>
-                      {tTasks('grade')}
-                    </Button>
+                  <div className="space-y-1">
+                    <CardTitle className="text-lg font-black text-on-surface leading-tight">
+                      {sub.taskTitle}
+                    </CardTitle>
+                    <p className="text-xs text-on-surface-variant line-clamp-2">
+                      {sub.submissionText}
+                    </p>
                   </div>
                 </div>
 
-                {/* Attached Files Preview */}
-                {sub.attachedFiles.length > 0 && (
-                  <div className="flex flex-wrap gap-2 pt-2 border-t border-outline-variant/40">
-                    {sub.attachedFiles?.map((file, idx) => {
-                      const fileStyle = getFileIcon(file.type);
-                      return (
-                        <div
-                          key={idx}
-                          className="flex items-center gap-2 px-3 py-2 bg-surface-container rounded-lg border border-outline-variant/60 text-xs"
-                        >
-                          <div className={`w-6 h-6 rounded flex items-center justify-center ${fileStyle.color}`}>
-                            <span className="material-symbols-outlined text-[14px]">{fileStyle.icon}</span>
-                          </div>
-                          <span className="font-bold text-on-surface max-w-[140px] truncate">{file.name}</span>
-                          <span className="text-on-surface-variant">{file.size}</span>
-                        </div>
-                      );
-                    })}
+                <div className="flex items-center">
+                  <Button variant="primary" size="sm" onClick={() => setSelectedSub(sub)}>
+                    {tTasks('grade')}
+                  </Button>
+                </div>
+              </div>
+
+              {/* Attached File Preview */}
+              {sub.attachmentUrl && (
+                <div className="flex flex-wrap gap-2 pt-2 border-t border-outline-variant/40">
+                  <div className="flex items-center gap-2 px-3 py-2 bg-surface-container rounded-lg border border-outline-variant/60 text-xs">
+                    <div className="w-6 h-6 rounded flex items-center justify-center text-orange-500 bg-orange-50">
+                      <span className="material-symbols-outlined text-[14px]">description</span>
+                    </div>
+                    <span className="font-bold text-on-surface max-w-[180px] truncate">{fileNameOf(sub.attachmentUrl)}</span>
                   </div>
-                )}
-              </CardContent>
-            </Card>
-          );
-        })}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        ))}
 
         {filteredSubmissions.length === 0 && (
           <div className="text-center py-16 bg-surface-container-lowest border border-outline-variant/60 rounded-2xl">
@@ -297,7 +285,7 @@ export default function InstructorTasks() {
                 <span>{tTasks('rewardLabel', { points: selectedSub.points })}</span>
               </div>
               <h4 className="text-sm font-black text-on-surface">
-                {isAr ? selectedSub.taskTitleAr : selectedSub.taskTitleEn}
+                {selectedSub.taskTitle}
               </h4>
             </div>
 
@@ -308,57 +296,42 @@ export default function InstructorTasks() {
               </p>
             </div>
 
-            {/* Attached Files in Review */}
-            {selectedSub.attachedFiles.length > 0 && (
+            {/* Attached File in Review */}
+            {selectedSub.attachmentUrl && (
               <div className="space-y-2">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant flex items-center gap-1.5">
                   <span className="material-symbols-outlined text-[14px]">attach_file</span>
-                  {isAr ? 'الملفات المرفقة' : 'Attached Files'}
+                  {t('attachedFiles')}
                 </h4>
-                <div className="space-y-2">
-                  {selectedSub.attachedFiles?.map((file, idx) => {
-                    const fileStyle = getFileIcon(file.type);
-                    const isDownloading = downloadingFile === file.name;
-                    return (
-                      <div
-                        key={idx}
-                        className="flex items-center justify-between p-3 bg-surface-container rounded-xl border border-outline-variant/60 hover:bg-surface-container-high transition-colors duration-150"
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${fileStyle.color}`}>
-                            <span className="material-symbols-outlined text-[18px]">{fileStyle.icon}</span>
-                          </div>
-                          <div>
-                            <p className="text-xs font-bold text-on-surface">{file.name}</p>
-                            <p className="text-[10px] text-on-surface-variant">{file.size}</p>
-                          </div>
-                        </div>
-                        <button
-                          onClick={() => handleDownloadFile(file.name)}
-                          disabled={isDownloading}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs font-bold hover:bg-primary/20 transition-colors duration-150 disabled:opacity-50"
-                        >
-                          <span className={`material-symbols-outlined text-[16px] ${isDownloading ? 'animate-spin' : ''}`}>
-                            {isDownloading ? 'progress_activity' : 'download'}
-                          </span>
-                          {isDownloading ? '...' : (isAr ? 'تنزيل' : 'Download')}
-                        </button>
-                      </div>
-                    );
-                  })}
+                <div className="flex items-center justify-between p-3 bg-surface-container rounded-xl border border-outline-variant/60">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-lg flex items-center justify-center text-orange-500 bg-orange-50">
+                      <span className="material-symbols-outlined text-[18px]">description</span>
+                    </div>
+                    <p className="text-xs font-bold text-on-surface truncate">{fileNameOf(selectedSub.attachmentUrl)}</p>
+                  </div>
+                  <a
+                    href={selectedSub.attachmentUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs font-bold hover:bg-primary/20 transition-colors duration-150"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">download</span>
+                    {t('download')}
+                  </a>
                 </div>
               </div>
             )}
 
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-on-surface-variant">
-                {tTasks('comments')} / Feedback
+                {t('feedbackLabel')}
               </label>
               <textarea
                 rows={3}
                 value={feedback}
                 onChange={(e) => setFeedback(e.target.value)}
-                placeholder="Good job! / Please edit..."
+                placeholder={t('feedbackPlaceholder')}
                 className="w-full p-4 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:border-primary text-sm font-medium leading-relaxed"
               />
             </div>
@@ -383,50 +356,50 @@ export default function InstructorTasks() {
         <Modal
           isOpen={true}
           onClose={() => setIsCreatingTask(false)}
-          title={isAr ? 'إنشاء مهمة جديدة' : 'Create New Task'}
+          title={t('createTask')}
         >
           <form onSubmit={handleCreateTask} className="space-y-4 pt-2">
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-on-surface-variant">
-                {isAr ? 'الفصل' : 'Class'}
+                {t('class')}
               </label>
               <select
                 value={newTaskClassId}
                 onChange={(e) => setNewTaskClassId(e.target.value)}
                 className="w-full p-3 rounded-xl border border-outline-variant bg-surface-container-low text-sm font-medium focus:outline-none focus:border-primary"
               >
-                {classes?.map(c => (
-                  <option key={c.id} value={c.id}>{c.nameEn}</option>
+                {classes.map(c => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
                 ))}
               </select>
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-on-surface-variant">
-                {isAr ? 'عنوان المهمة (بالإنجليزية)' : 'Task Title (English)'}
+                {t('taskTitle')}
               </label>
               <input
                 required
-                value={newTaskTitleEn}
-                onChange={(e) => setNewTaskTitleEn(e.target.value)}
-                placeholder="e.g. Draw Noah's Ark"
+                value={newTaskTitle}
+                onChange={(e) => setNewTaskTitle(e.target.value)}
+                placeholder={t('taskTitlePlaceholder')}
                 className="w-full p-3 rounded-xl border border-outline-variant bg-surface-container-low text-sm font-medium focus:outline-none focus:border-primary"
               />
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-on-surface-variant">
-                {isAr ? 'عنوان المهمة (بالعربية)' : 'Task Title (Arabic)'}
+                {t('taskDescription')}
               </label>
-              <input
+              <textarea
                 required
-                value={newTaskTitleAr}
-                onChange={(e) => setNewTaskTitleAr(e.target.value)}
-                placeholder="مثال: ارسم فلك نوح"
+                rows={3}
+                value={newTaskDescription}
+                onChange={(e) => setNewTaskDescription(e.target.value)}
                 className="w-full p-3 rounded-xl border border-outline-variant bg-surface-container-low text-sm font-medium focus:outline-none focus:border-primary"
               />
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-on-surface-variant">
-                {isAr ? 'النقاط' : 'Points'}
+                {t('points')}
               </label>
               <input
                 type="number"
@@ -441,7 +414,7 @@ export default function InstructorTasks() {
               <Button variant="outline" size="sm" type="button" onClick={() => setIsCreatingTask(false)}>
                 {tCommon('cancel')}
               </Button>
-              <Button variant="primary" size="sm" type="submit">
+              <Button variant="primary" size="sm" type="submit" disabled={!newTaskClassId}>
                 {tCommon('create')}
               </Button>
             </div>
@@ -451,4 +424,3 @@ export default function InstructorTasks() {
     </div>
   );
 }
-

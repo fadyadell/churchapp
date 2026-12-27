@@ -1,12 +1,14 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui';
 import { useNotificationStore } from '@/stores/notifications.store';
 import { DataTable } from '@/components/ui/DataTable';
 import * as xlsx from 'xlsx';
 
 export default function ImportStudentsPage() {
+  const t = useTranslations('adminPages.importStudents');
   const [file, setFile] = useState<File | null>(null);
   const [previewData, setPreviewData] = useState<any>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -53,7 +55,7 @@ export default function ImportStudentsPage() {
     if (!selectedFile) return;
     
     if (!selectedFile.name.endsWith('.xlsx')) {
-      addToast('Please select a valid .xlsx file', 'error');
+      addToast(t('invalidFile'), 'error');
       return;
     }
     setFile(selectedFile);
@@ -73,12 +75,12 @@ export default function ImportStudentsPage() {
 
       if (!res.ok) {
          const error = await res.json();
-         throw new Error(error.message || 'Failed to preview file');
+         throw new Error(error.message || t('previewFailed'));
       }
 
       const data = await res.json();
       setPreviewData(data);
-      addToast(`Preview generated!`, 'success');
+      addToast(t('previewReady'), 'success');
     } catch (err: any) {
       addToast(err.message, 'error');
     } finally {
@@ -103,12 +105,12 @@ export default function ImportStudentsPage() {
 
       if (!res.ok) {
         const error = await res.json();
-        throw new Error(error.message || 'Failed to execute import');
+        throw new Error(error.message || t('importFailed'));
       }
 
       const data = await res.json();
       setResults(data);
-      addToast(`Import completed!`, 'success');
+      addToast(t('importDone'), 'success');
     } catch (err: any) {
       addToast(err.message, 'error');
     } finally {
@@ -120,13 +122,13 @@ export default function ImportStudentsPage() {
     <div className="space-y-6 animate-[slide-up_0.4s_ease-out] pb-12">
       <div className="flex flex-col md:flex-row md:justify-between md:items-end gap-4">
         <div className="flex flex-col gap-2">
-          <h1 className="text-3xl font-extrabold tracking-tight text-on-surface">استيراد المخدومين</h1>
-          <p className="text-on-surface-variant text-sm max-w-2xl">قم برفع ملف إكسيل لإنشاء حسابات المخدومين دفعة واحدة.</p>
+          <h1 className="text-3xl font-extrabold tracking-tight text-on-surface">{t('title')}</h1>
+          <p className="text-on-surface-variant text-sm max-w-2xl">{t('description')}</p>
         </div>
         <div className="flex gap-3">
           <Button variant="outline" onClick={handleDownloadTemplate} className="flex items-center gap-2">
             <span className="material-symbols-outlined text-[18px]">download</span>
-            تحميل القالب
+            {t('downloadTemplate')}
           </Button>
         </div>
       </div>
@@ -135,8 +137,8 @@ export default function ImportStudentsPage() {
         <div className="bg-surface-container-lowest p-12 rounded-xl border-2 border-dashed border-outline-variant flex flex-col items-center justify-center gap-4">
            <span className="material-symbols-outlined text-4xl text-on-surface-variant/50">upload_file</span>
            <div className="text-center">
-              <h3 className="font-bold text-on-surface">رفع ملف إكسيل</h3>
-              <p className="text-sm text-on-surface-variant">الصيغ المدعومة: .xlsx</p>
+              <h3 className="font-bold text-on-surface">{t('uploadTitle')}</h3>
+              <p className="text-sm text-on-surface-variant">{t('supportedFormats')}</p>
            </div>
            <input 
               type="file" 
@@ -151,7 +153,7 @@ export default function ImportStudentsPage() {
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading}
            >
-              {isUploading ? 'جاري التحميل...' : 'تصفح ومعاينة'}
+              {isUploading ? t('uploading') : t('browse')}
            </Button>
         </div>
       )}
@@ -159,23 +161,23 @@ export default function ImportStudentsPage() {
       {previewData && !results && (
         <div className="space-y-6">
           <div className="bg-surface-container-lowest p-6 rounded-xl border border-outline-variant shadow-card flex flex-col gap-4">
-            <h2 className="text-xl font-bold text-on-surface">معاينة الاستيراد</h2>
+            <h2 className="text-xl font-bold text-on-surface">{t('previewTitle')}</h2>
             <div className="flex gap-4 items-center flex-wrap">
                <div className="bg-success/10 text-success px-4 py-2 rounded-lg font-bold">
-                  {previewData.validCount} صفوف صالحة
+                  {t('validRows', { count: previewData.validCount })}
                </div>
                <div className="bg-error/10 text-error px-4 py-2 rounded-lg font-bold">
-                  {previewData.invalidCount} صفوف غير صالحة
+                  {t('invalidRows', { count: previewData.invalidCount })}
                </div>
             </div>
 
             {previewData.invalidCount > 0 && (
               <div className="bg-error/5 border border-error/20 rounded-lg p-4 mt-2">
-                <h3 className="font-bold text-error mb-2">أخطاء تم العثور عليها</h3>
+                <h3 className="font-bold text-error mb-2">{t('errorsFound')}</h3>
                 <ul className="text-sm text-error space-y-1 list-disc ps-5">
                   {previewData.invalidRows.map((r: any, i: number) => (
                     <li key={i}>
-                      صف {r.index}: {r.errors.join(', ')}
+                      {t('rowError', { row: r.index, errors: r.errors.join(', ') })}
                     </li>
                   ))}
                 </ul>
@@ -183,25 +185,25 @@ export default function ImportStudentsPage() {
             )}
 
             <div className="border-t border-outline-variant pt-4 mt-2 flex flex-col gap-2">
-               <label className="text-sm font-bold text-on-surface-variant">تعيين لفصل (اختياري)</label>
+               <label className="text-sm font-bold text-on-surface-variant">{t('assignClass')}</label>
                <select 
                  className="p-2 border border-outline-variant rounded-lg max-w-sm"
                  value={selectedClassId}
                  onChange={e => setSelectedClassId(e.target.value)}
                >
-                 <option value="">-- بدون فصل --</option>
+                 <option value="">{t('noClass')}</option>
                  {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                </select>
             </div>
 
             <div className="flex gap-4 mt-4">
-               <Button variant="outline" onClick={() => setPreviewData(null)}>إلغاء</Button>
+               <Button variant="outline" onClick={() => setPreviewData(null)}>{t('cancel')}</Button>
                <Button 
                  variant="primary" 
                  disabled={isExecuting || previewData.validCount === 0}
                  onClick={executeImport}
                >
-                 {isExecuting ? 'جاري الاستيراد...' : 'تأكيد الاستيراد'}
+                 {isExecuting ? t('importing') : t('confirmImport')}
                </Button>
             </div>
           </div>
@@ -213,8 +215,8 @@ export default function ImportStudentsPage() {
            <div className="bg-surface-container-lowest p-8 rounded-xl border border-outline-variant shadow-card flex flex-col items-center justify-center gap-4">
               <span className="material-symbols-outlined text-5xl text-success">check_circle</span>
               <div className="text-center">
-                 <h2 className="text-2xl font-bold text-on-surface">تم الاستيراد بنجاح!</h2>
-                 <p className="text-on-surface-variant">تمت الإضافة: {results.successful} | فشل: {results.failed}</p>
+                 <h2 className="text-2xl font-bold text-on-surface">{t('successTitle')}</h2>
+                 <p className="text-on-surface-variant">{t('successSummary', { added: results.successful, failed: results.failed })}</p>
                  {results.errors && results.errors.length > 0 && (
                     <div className="text-error text-sm mt-2 max-h-32 overflow-y-auto border p-2 text-start">
                       {results.errors?.map((r: any, i: number) => <div key={i}>{r.error}</div>)}
@@ -224,7 +226,7 @@ export default function ImportStudentsPage() {
               
               <div className="mt-4 flex gap-4">
                  <Button variant="outline" onClick={() => window.location.href = '/admin/students'}>
-                    العودة للمخدومين
+                    {t('backToStudents')}
                  </Button>
               </div>
            </div>

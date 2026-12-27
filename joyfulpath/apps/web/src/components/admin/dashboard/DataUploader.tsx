@@ -1,10 +1,12 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Card, CardContent, CardHeader, CardTitle, Button } from '@/components/ui';
 
 /** Bulk-create accounts from a .csv or .xlsx file (columns as in the users template). */
 export function DataUploader() {
+  const t = useTranslations('adminPages.widgets.uploader');
   const [file, setFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [result, setResult] = useState<{ imported: number; failed: number; errors: any[]; credentials: any[] } | null>(null);
@@ -20,11 +22,11 @@ export function DataUploader() {
       form.append('file', file);
       const res = await fetch('/api/users/import', { method: 'POST', body: form });
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.message || 'فشل رفع الملف');
+      if (!res.ok) throw new Error(data?.message || t('uploadFailed'));
       setResult(data);
       setFile(null);
     } catch (e: any) {
-      setError(e?.message || 'فشل رفع الملف');
+      setError(e?.message || t('uploadFailed'));
     } finally {
       setIsUploading(false);
     }
@@ -46,7 +48,7 @@ export function DataUploader() {
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-bold flex items-center gap-2">
           <span className="material-symbols-outlined text-primary text-[18px]">upload_file</span>
-          استيراد الحسابات (CSV / Excel)
+          {t('title')}
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -63,23 +65,23 @@ export function DataUploader() {
             ) : (
               <div>
                 <span className="material-symbols-outlined text-[24px] text-outline mb-1">cloud_upload</span>
-                <p className="text-xs text-on-surface-variant">اسحب الملف هنا أو انقر للاختيار</p>
+                <p className="text-xs text-on-surface-variant">{t('dropHint')}</p>
               </div>
             )}
           </div>
           <Button variant="primary" size="sm" fullWidth disabled={!file || isUploading} onClick={handleUpload}>
-            {isUploading ? 'جاري الرفع...' : 'رفع البيانات'}
+            {isUploading ? t('uploading') : t('upload')}
           </Button>
           {error && <p className="text-xs text-error font-bold text-center">{error}</p>}
           {result && (
             <div className="text-xs space-y-1">
-              <p className="text-green-600 font-bold">تم إنشاء {result.imported} حساب، وفشل {result.failed}.</p>
+              <p className="text-green-600 font-bold">{t('result', { imported: result.imported, failed: result.failed })}</p>
               {result.errors.slice(0, 5).map((e, i) => (
-                <p key={i} className="text-error">صف {e.row}: {e.message}</p>
+                <p key={i} className="text-error">{t('rowError', { row: e.row, message: e.message })}</p>
               ))}
               {result.credentials.length > 0 && (
                 <Button variant="outline" size="sm" onClick={downloadLogins}>
-                  تنزيل كلمات المرور المؤقتة
+                  {t('downloadLogins')}
                 </Button>
               )}
             </div>

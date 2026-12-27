@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Button } from './Button';
 import { Input } from './Input';
 
@@ -27,15 +28,16 @@ interface DataTableProps<T> {
 export function DataTable<T extends { id: string }>({
   data,
   columns,
-  searchPlaceholder = 'ابحث...',
+  searchPlaceholder,
   onBulkAction,
-  bulkActionLabel = 'إجراء جماعي',
+  bulkActionLabel,
   onExportPdf,
   onExportExcel,
   page,
   totalPages,
   onPageChange
 }: DataTableProps<T>) {
+  const t = useTranslations('uiDataTable');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
@@ -73,7 +75,7 @@ export function DataTable<T extends { id: string }>({
           </span>
           <Input
             className="ps-3 pe-10 bg-surface-container-lowest"
-            placeholder={searchPlaceholder}
+            placeholder={searchPlaceholder ?? t('searchPlaceholder')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
@@ -86,16 +88,16 @@ export function DataTable<T extends { id: string }>({
               onClick={() => onBulkAction(Array.from(selectedIds))}
               className="text-primary border-primary hover:bg-primary/10"
             >
-              {bulkActionLabel} ({selectedIds.size})
+              {bulkActionLabel ?? t('bulkAction')} ({selectedIds.size})
             </Button>
           )}
           {onExportPdf && (
-            <Button variant="outline" size="sm" onClick={onExportPdf} className="flex gap-1" title="تصدير PDF">
+            <Button variant="outline" size="sm" onClick={onExportPdf} className="flex gap-1" title={t('exportPdf')}>
               <span className="material-symbols-outlined text-[18px] text-red-500">picture_as_pdf</span>
             </Button>
           )}
           {onExportExcel && (
-            <Button variant="outline" size="sm" onClick={onExportExcel} className="flex gap-1" title="تصدير Excel">
+            <Button variant="outline" size="sm" onClick={onExportExcel} className="flex gap-1" title={t('exportExcel')}>
               <span className="material-symbols-outlined text-[18px] text-green-600">table_view</span>
             </Button>
           )}
@@ -104,7 +106,7 @@ export function DataTable<T extends { id: string }>({
 
       {/* Table */}
       <div className="overflow-x-auto border border-outline-variant/40 rounded-xl bg-surface-container-lowest shadow-sm">
-        <table className="w-full text-sm text-end">
+        <table className="w-full text-sm text-start">
           <thead className="text-xs text-on-surface-variant bg-surface-container uppercase border-b border-outline-variant/40">
             <tr>
               <th className="p-4 w-12">
@@ -126,7 +128,7 @@ export function DataTable<T extends { id: string }>({
             {filteredData.length === 0 ? (
               <tr>
                 <td colSpan={columns.length + 1} className="p-8 text-center text-on-surface-variant">
-                  لا توجد بيانات مطابقة للبحث
+                  {t('noMatches')}
                 </td>
               </tr>
             ) : (
@@ -156,7 +158,7 @@ export function DataTable<T extends { id: string }>({
       {totalPages !== undefined && totalPages > 1 && onPageChange && page !== undefined && (
         <div className="flex items-center justify-between pt-4">
           <span className="text-xs text-on-surface-variant font-medium">
-            صفحة {page} من {totalPages}
+            {t('pageOf', { page, total: totalPages })}
           </span>
           <div className="flex items-center gap-2">
             <Button
@@ -165,7 +167,7 @@ export function DataTable<T extends { id: string }>({
               disabled={page <= 1}
               onClick={() => onPageChange(page - 1)}
             >
-              السابق
+              {t('previous')}
             </Button>
             <Button
               variant="outline"
@@ -173,7 +175,7 @@ export function DataTable<T extends { id: string }>({
               disabled={page >= totalPages}
               onClick={() => onPageChange(page + 1)}
             >
-              التالي
+              {t('next')}
             </Button>
           </div>
         </div>

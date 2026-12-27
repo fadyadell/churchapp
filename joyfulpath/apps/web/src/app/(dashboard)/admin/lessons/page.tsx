@@ -2,11 +2,12 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Card, Button, Skeleton, EmptyState, SearchBar } from '@/components/ui';
 import { LessonForm } from '@/components/features/lessons/LessonForm';
 import { LessonCard } from '@/components/features/lessons/LessonCard';
 import { DataTable } from '@/components/ui/DataTable';
+import { useNotificationStore } from '@/stores/notifications.store';
 
 interface Lesson {
  id: string;
@@ -30,12 +31,16 @@ interface Lesson {
 
 export default function InstructorLessons() {
  const t = useTranslations();
+ const tp = useTranslations('adminPages.lessons');
+ const locale = useLocale();
+ const dateLocale = locale === 'ar' ? 'ar-EG' : 'en-US';
+ const addToast = useNotificationStore(s => s.addToast);
  const router = useRouter();
  const searchParams = useSearchParams();
  const classId = searchParams.get('classId');
 
  const [lessons, setLessons] = useState<Lesson[]>([]);
- const [classes, setClasses] = useState<{id: string, nameEn: string, nameAr: string}[]>([]);
+ const [classes, setClasses] = useState<{id: string, name: string}[]>([]);
  const [loading, setLoading] = useState(false);
  const [showForm, setShowForm] = useState(false);
  const [filterStatus, setFilterStatus] = useState<'all' | 'draft' | 'published'>('all');
@@ -97,6 +102,13 @@ export default function InstructorLessons() {
  fetchLessons();
  }, [fetchLessons]);
 
+ const handleDelete = useCallback(async (id: string) => {
+ if (!confirm(tp('confirmDelete'))) return;
+ const res = await fetch(`/api/lessons/${id}`, { method: 'DELETE' });
+ if (res.ok) fetchLessons();
+ else addToast(tp('deleteFailed'), 'error');
+ }, [fetchLessons, tp, addToast]);
+
  const handleSearch = useCallback((query: string) => {
  setSearchQuery(query);
  }, []);
@@ -116,8 +128,8 @@ export default function InstructorLessons() {
  return (
  <EmptyState
  icon="school"
- title="Select a Class"
- description="Please select a class from the dropdown above to view lessons."
+ title={tp('selectClassTitle')}
+ description={tp('selectClassDesc')}
  />
  );
  }
@@ -149,9 +161,9 @@ export default function InstructorLessons() {
  value={classId || ''}
  onChange={handleClassSelect}
  >
- <option value="">-- Select Class --</option>
+ <option value="">{tp('selectClassOption')}</option>
  {classes?.map(c => (
- <option key={c.id} value={c.id}>{c.nameEn}</option>
+ <option key={c.id} value={c.id}>{c.name}</option>
  ))}
  </select>
  </div>
@@ -219,23 +231,20 @@ export default function InstructorLessons() {
  <DataTable 
  data={filteredLessons as any[]}
  columns={[
- { key: 'title', header: 'العنوان', cell: (l: any) => <div className="font-bold">{l.title}</div> },
- { key: 'status', header: 'الحالة', cell: (l: any) => (
+ { key: 'title', header: tp('colTitle'), cell: (l: any) => <div className="font-bold">{l.title}</div> },
+ { key: 'status', header: tp('colStatus'), cell: (l: any) => (
  <span className={`px-2 py-1 rounded-full text-xs font-bold ${l.status === 'published' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'}`}>
  {t(`lessons.status.${l.status}`)}
  </span>
  )},
- { key: 'xpReward', header: 'مكافأة XP' },
- { key: 'createdAt', header: 'تاريخ الإنشاء', cell: (l: any) => new Date(l.createdAt).toLocaleDateString('ar-EG') },
- { key: 'actions', header: 'إجراءات', cell: (l: any) => (
+ { key: 'xpReward', header: tp('colXp') },
+ { key: 'createdAt', header: tp('colCreated'), cell: (l: any) => new Date(l.createdAt).toLocaleDateString(dateLocale) },
+ { key: 'actions', header: tp('colActions'), cell: (l: any) => (
  <div className="flex gap-2">
- <Button variant="outline" size="sm">تعديل</Button>
- <Button variant="outline" size="sm" className="text-red-500 hover:bg-red-50 hover:border-red-200">حذف</Button>
+ <Button variant="outline" size="sm" className="text-red-500 hover:bg-red-50 hover:border-red-200" onClick={() => handleDelete(l.id)}>{t('common.delete')}</Button>
  </div>
  )}
  ]}
- onExportPdf={() => {}}
- onExportExcel={() => {}}
  />
  )
  )}

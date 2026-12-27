@@ -4,11 +4,14 @@ import { use } from 'react';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui';
 import { useApiData } from '@/hooks/useApiData';
+import { useTranslations } from 'next-intl';
 
-const STATUS_AR: Record<string, string> = { present: 'حاضر', late: 'متأخر', absent: 'غائب', excused: 'بعذر' };
+const STATUSES = ['present', 'late', 'absent', 'excused'];
 
 export default function StudentProfile({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const t = useTranslations('adminPages.studentProfile');
+  const tAtt = useTranslations('attendance');
   const att = useApiData<any>(`/parent/attendance?child=${encodeURIComponent(id)}`);
   const rep = useApiData<any>(`/parent/reports?child=${encodeURIComponent(id)}`);
 
@@ -17,10 +20,10 @@ export default function StudentProfile({ params }: { params: Promise<{ id: strin
   const error = att.error || rep.error;
 
   if (att.loading && !profile) {
-    return <div className="p-8 text-center text-on-surface-variant font-bold">جارٍ التحميل…</div>;
+    return <div className="p-8 text-center text-on-surface-variant font-bold">{t('loading')}</div>;
   }
   if (error || !profile) {
-    return <div className="p-8 text-center text-error font-bold">{error || 'لم يتم العثور على الطالب'}</div>;
+    return <div className="p-8 text-center text-error font-bold">{error || t('notFound')}</div>;
   }
 
   const parents = [profile.family?.father, profile.family?.mother].filter(Boolean);
@@ -34,7 +37,7 @@ export default function StudentProfile({ params }: { params: Promise<{ id: strin
         <Link href="/admin/students" className="w-8 h-8 flex items-center justify-center rounded-full bg-surface-container hover:bg-surface-container-highest transition-colors">
           <span className="material-symbols-outlined text-[20px]">arrow_forward</span>
         </Link>
-        <h1 className="text-2xl font-extrabold tracking-tight text-on-surface">ملف الطالب</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight text-on-surface">{t('title')}</h1>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -53,7 +56,7 @@ export default function StudentProfile({ params }: { params: Promise<{ id: strin
               ))}
             </div>
             <div className="w-full pt-4 border-t border-outline-variant/30 space-y-3 text-sm">
-              {parents.length === 0 && <p className="text-on-surface-variant">لا يوجد ولي أمر مرتبط</p>}
+              {parents.length === 0 && <p className="text-on-surface-variant">{t('noParent')}</p>}
               {parents.map((p: any) => (
                 <div key={p.id} className="flex justify-between gap-2">
                   <span className="font-bold">{p.displayName}</span>
@@ -72,7 +75,7 @@ export default function StudentProfile({ params }: { params: Promise<{ id: strin
           <div className="grid grid-cols-3 gap-4">
             <Card className="bg-surface-container-lowest border-outline-variant/50">
               <CardContent className="p-4 text-center">
-                <p className="text-xs font-bold text-on-surface-variant mb-1">الحضور</p>
+                <p className="text-xs font-bold text-on-surface-variant mb-1">{t('attendance')}</p>
                 <p className="text-2xl font-black text-green-600">{summary?.attendanceRate ?? 0}%</p>
               </CardContent>
             </Card>
@@ -84,20 +87,20 @@ export default function StudentProfile({ params }: { params: Promise<{ id: strin
             </Card>
             <Card className="bg-surface-container-lowest border-outline-variant/50">
               <CardContent className="p-4 text-center">
-                <p className="text-xs font-bold text-on-surface-variant mb-1">النقاط</p>
+                <p className="text-xs font-bold text-on-surface-variant mb-1">{t('points')}</p>
                 <p className="text-2xl font-black text-secondary">{profile.totalPoints}</p>
               </CardContent>
             </Card>
           </div>
 
           <Card className="border-secondary/20 shadow-sm bg-surface-container-lowest">
-            <CardHeader><CardTitle className="text-base">آخر الحضور</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="text-base">{t('recentAttendance')}</CardTitle></CardHeader>
             <CardContent className="pt-0 space-y-2 text-sm">
-              {recent.length === 0 && <p className="text-on-surface-variant">لا يوجد سجل حضور بعد</p>}
+              {recent.length === 0 && <p className="text-on-surface-variant">{t('noAttendance')}</p>}
               {recent.map((r) => (
                 <div key={r.id} className="flex justify-between">
                   <span dir="ltr">{r.date}</span>
-                  <span className="font-bold">{STATUS_AR[r.status] || r.status}{r.className ? ` · ${r.className}` : ''}</span>
+                  <span className="font-bold">{STATUSES.includes(r.status) ? tAtt(r.status) : r.status}{r.className ? ` · ${r.className}` : ''}</span>
                 </div>
               ))}
             </CardContent>
@@ -105,9 +108,9 @@ export default function StudentProfile({ params }: { params: Promise<{ id: strin
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <Card className="border-secondary/20 shadow-sm bg-surface-container-lowest">
-              <CardHeader><CardTitle className="text-base">الدروس</CardTitle></CardHeader>
+              <CardHeader><CardTitle className="text-base">{t('lessons')}</CardTitle></CardHeader>
               <CardContent className="pt-0 space-y-2 text-sm">
-                {progress.length === 0 && <p className="text-on-surface-variant">لم يبدأ أي درس بعد</p>}
+                {progress.length === 0 && <p className="text-on-surface-variant">{t('noLessons')}</p>}
                 {progress.slice(0, 8).map((p) => (
                   <div key={p.id} className="flex justify-between gap-2">
                     <span className="truncate">{p.lessons.title}</span>
@@ -117,9 +120,9 @@ export default function StudentProfile({ params }: { params: Promise<{ id: strin
               </CardContent>
             </Card>
             <Card className="border-secondary/20 shadow-sm bg-surface-container-lowest">
-              <CardHeader><CardTitle className="text-base">الاختبارات</CardTitle></CardHeader>
+              <CardHeader><CardTitle className="text-base">{t('quizzes')}</CardTitle></CardHeader>
               <CardContent className="pt-0 space-y-2 text-sm">
-                {quizzes.length === 0 && <p className="text-on-surface-variant">لا توجد محاولات بعد</p>}
+                {quizzes.length === 0 && <p className="text-on-surface-variant">{t('noQuizzes')}</p>}
                 {quizzes.slice(0, 8).map((q) => (
                   <div key={q.id} className="flex justify-between gap-2">
                     <span className="truncate">{q.quizzes.title}</span>

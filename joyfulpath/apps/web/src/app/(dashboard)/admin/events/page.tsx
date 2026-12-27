@@ -3,7 +3,7 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { Card, CardContent, Button, BadgeTag, SearchBar } from '@/components/ui';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useNotificationStore } from '@/stores/notifications.store';
 
 type EventType = 'camp' | 'service' | 'training' | 'ceremony' | 'other';
@@ -72,6 +72,9 @@ const TYPE_COLORS: Record<EventType, string> = {
 export default function AdminEventsPage() {
   const tCommon = useTranslations('common');
   const tEvents = useTranslations('events');
+  const t = useTranslations('adminPages.events');
+  const locale = useLocale();
+  const dateLocale = locale === 'ar' ? 'ar-EG' : 'en-GB';
   const addToast = useNotificationStore((s: any) => s.addToast);
   const [events, setEvents] = useState<EventItem[]>([]);
   const [showForm, setShowForm] = useState(false);
@@ -144,7 +147,7 @@ export default function AdminEventsPage() {
 
   const handleSave = useCallback(async () => {
     if (!form.title.trim() || !form.date || !form.location.trim()) {
-      showToast('Please fill in title, date, and location.', 'error');
+      showToast(t('fillRequired'), 'error');
       return;
     }
 
@@ -156,10 +159,10 @@ export default function AdminEventsPage() {
           body: JSON.stringify(toApi(form))
         });
         if (res.ok) {
-          showToast('Event updated successfully!');
+          showToast(t('updated'));
           fetchEvents();
         } else {
-          showToast('Failed to update event', 'error');
+          showToast(t('updateFailed'), 'error');
         }
       } else {
         const res = await fetch('/api/events', {
@@ -168,19 +171,19 @@ export default function AdminEventsPage() {
           body: JSON.stringify(toApi(form))
         });
         if (res.ok) {
-          showToast('Event created successfully!');
+          showToast(t('created'));
           fetchEvents();
         } else {
-          showToast('Failed to create event', 'error');
+          showToast(t('createFailed'), 'error');
         }
       }
     } catch (error) {
-      showToast('An error occurred', 'error');
+      showToast(tCommon('error'), 'error');
     }
 
     setShowForm(false);
     setEditingId(null);
-  }, [form, editingId, showToast, fetchEvents]);
+  }, [form, editingId, showToast, fetchEvents, t, tCommon]);
 
   const handleDelete = useCallback(async (id: string) => {
     try {
@@ -188,16 +191,16 @@ export default function AdminEventsPage() {
         method: 'DELETE'
       });
       if (res.ok) {
-        showToast('Event deleted.');
+        showToast(t('deleted'));
         fetchEvents();
       } else {
-        showToast('Failed to delete event', 'error');
+        showToast(t('deleteFailed'), 'error');
       }
     } catch (e) {
-      showToast('An error occurred', 'error');
+      showToast(tCommon('error'), 'error');
     }
     setDeleteConfirm(null);
-  }, [showToast, fetchEvents]);
+  }, [showToast, fetchEvents, t, tCommon]);
 
   return (
     <div className="space-y-6 animate-[slide-up_0.4s_ease-out]">
@@ -230,7 +233,7 @@ export default function AdminEventsPage() {
       {/* Search Bar */}
       <SearchBar
         onSearch={handleSearch}
-        placeholder="Search events by title, description, location, or type..."
+        placeholder={t('searchPlaceholder')}
         resultCount={filteredEvents.length}
         totalCount={events.length}
       />
@@ -238,10 +241,10 @@ export default function AdminEventsPage() {
       {/* Summary stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {[
-          { label: 'Total Events',      value: events.length,                                          icon: 'event',        color: 'text-primary bg-primary/10' },
-          { label: 'Public Events',     value: events?.filter((e) => e.is_public).length,               icon: 'public',       color: 'text-success bg-success/10' },
-          { label: 'Total Capacity',    value: events.reduce((s, e) => s + e.max_capacity, 0),          icon: 'group',        color: 'text-secondary bg-secondary/10' },
-          { label: 'Total Registered',  value: events.reduce((s, e) => s + e.current_rsvp, 0),          icon: 'how_to_reg',   color: 'text-tertiary bg-tertiary/10' },
+          { label: t('totalEvents'), value: events.length,                                          icon: 'event',        color: 'text-primary bg-primary/10' },
+          { label: t('publicEvents'),     value: events?.filter((e) => e.is_public).length,               icon: 'public',       color: 'text-success bg-success/10' },
+          { label: t('totalCapacity'),    value: events.reduce((s, e) => s + e.max_capacity, 0),          icon: 'group',        color: 'text-secondary bg-secondary/10' },
+          { label: t('totalRegistered'),  value: events.reduce((s, e) => s + e.current_rsvp, 0),          icon: 'how_to_reg',   color: 'text-tertiary bg-tertiary/10' },
         ]?.map(({ label, value, icon, color }) => (
           <Card key={label} className="border border-outline-variant bg-surface-container-lowest shadow-sm">
             <CardContent className="p-4 flex items-center gap-3">
@@ -275,7 +278,7 @@ export default function AdminEventsPage() {
               </thead>
               <tbody className="divide-y divide-outline-variant/40">
                 {filteredEvents?.map((event) => {
-                  const capacityPct = Math.round((event.current_rsvp / event.max_capacity) * 100);
+                  const capacityPct = Math.min(100, Math.round((event.current_rsvp / (event.max_capacity || 1)) * 100));
                   const isFull = event.current_rsvp >= event.max_capacity;
                   return (
                     <tr key={event.id} className="hover:bg-surface-container-low/40 transition duration-150">
@@ -286,13 +289,13 @@ export default function AdminEventsPage() {
                         </div>
                       </td>
                       <td className="px-5 py-4">
-                        <span className={`inline-flex px-2.5 py-1 rounded-lg text-xs font-bold capitalize ${TYPE_COLORS[event.type]}`}>
-                          {event.type}
+                        <span className={`inline-flex px-2.5 py-1 rounded-lg text-xs font-bold ${TYPE_COLORS[event.type] || TYPE_COLORS.other}`}>
+                          {tEvents.has(event.type) ? tEvents(event.type) : event.type}
                         </span>
                       </td>
                       <td className="px-5 py-4">
                         <p className="font-bold text-on-surface text-xs">
-                          {new Date(event.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                          {new Date(event.date).toLocaleDateString(dateLocale, { day: 'numeric', month: 'short', year: 'numeric' })}
                         </p>
                         <p className="text-[11px] text-on-surface-variant">{event.time} – {event.end_time}</p>
                       </td>
@@ -314,7 +317,7 @@ export default function AdminEventsPage() {
                       </td>
                       <td className="px-5 py-4 text-center">
                         <BadgeTag variant={event.is_public ? 'success' : 'outline'}>
-                          {event.is_public ? 'Public' : 'Internal'}
+                          {event.is_public ? tEvents('public') : t('internal')}
                         </BadgeTag>
                       </td>
                       <td className="px-5 py-4 text-end">
@@ -348,7 +351,7 @@ export default function AdminEventsPage() {
           <div className="w-full max-w-lg bg-surface-container-lowest rounded-3xl shadow-2xl border border-outline-variant overflow-hidden">
             <div className="px-6 py-5 border-b border-outline-variant flex items-center justify-between">
               <h2 className="text-lg font-extrabold text-on-surface">
-                {editingId ? 'Edit Event' : 'Create New Event'}
+                {editingId ? t('editTitle') : t('createTitle')}
               </h2>
               <button
                 onClick={() => setShowForm(false)}
@@ -361,12 +364,12 @@ export default function AdminEventsPage() {
             <div className="p-6 space-y-4 overflow-y-auto max-h-[70vh]">
               {/* Title */}
               <div className="space-y-1">
-                <label className="text-xs font-black text-on-surface-variant uppercase tracking-wider">Title *</label>
+                <label className="text-xs font-black text-on-surface-variant uppercase tracking-wider">{t('titleLabel')}</label>
                 <input
                   type="text"
                   value={form.title}
                   onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-                  placeholder="Event title"
+                  placeholder={t('titlePlaceholder')}
                   className="w-full h-10 px-3 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface text-sm font-medium focus:outline-none focus:border-primary"
                 />
               </div>
@@ -377,7 +380,7 @@ export default function AdminEventsPage() {
                 <textarea
                   value={form.description}
                   onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-                  placeholder="Brief description of the event"
+                  placeholder={t('descriptionPlaceholder')}
                   rows={3}
                   className="w-full px-3 py-2 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface text-sm font-medium focus:outline-none focus:border-primary resize-none"
                 />
@@ -415,7 +418,7 @@ export default function AdminEventsPage() {
               {/* Date + Times */}
               <div className="grid grid-cols-3 gap-3">
                 <div className="space-y-1 col-span-1">
-                  <label className="text-xs font-black text-on-surface-variant uppercase tracking-wider">Date *</label>
+                  <label className="text-xs font-black text-on-surface-variant uppercase tracking-wider">{t('dateLabel')}</label>
                   <input
                     type="date"
                     value={form.date}
@@ -445,12 +448,12 @@ export default function AdminEventsPage() {
 
               {/* Location */}
               <div className="space-y-1">
-                <label className="text-xs font-black text-on-surface-variant uppercase tracking-wider">Location *</label>
+                <label className="text-xs font-black text-on-surface-variant uppercase tracking-wider">{t('locationLabel')}</label>
                 <input
                   type="text"
                   value={form.location}
                   onChange={(e) => setForm((f) => ({ ...f, location: e.target.value }))}
-                  placeholder="e.g. Main Cathedral Hall"
+                  placeholder={t('locationPlaceholder')}
                   className="w-full h-10 px-3 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface text-sm font-medium focus:outline-none focus:border-primary"
                 />
               </div>
@@ -489,9 +492,9 @@ export default function AdminEventsPage() {
                 </span>
               </div>
               <div>
-                <h3 className="font-extrabold text-on-surface">Delete Event?</h3>
+                <h3 className="font-extrabold text-on-surface">{t('deleteTitle')}</h3>
                 <p className="text-xs text-on-surface-variant mt-0.5">
-                  This will permanently remove the event and all its registrations.
+                  {t('deleteDesc')}
                 </p>
               </div>
             </div>

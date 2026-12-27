@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo, useCallback, useEffect } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Card, CardContent, CardTitle, Button, Modal, Input, SearchBar } from '@/components/ui';
 import { useNotificationStore } from '@/stores/notifications.store';
 
@@ -9,6 +9,10 @@ export default function AdminRewards() {
   const tNav = useTranslations('nav');
   const tRewards = useTranslations('rewards');
   const tCommon = useTranslations('common');
+  const t = useTranslations('adminPages.rewards');
+  const locale = useLocale();
+  const isAr = locale === 'ar';
+  const dateLocale = isAr ? 'ar-EG' : 'en-US';
 
   const [rewards, setRewards] = useState<any[]>([]);
   const [redemptions, setRedemptions] = useState<any[]>([]);
@@ -87,7 +91,7 @@ export default function AdminRewards() {
   const handleCreate = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title || !titleAr || !description || !descriptionAr) {
-      addToast(tRewards('errorOccurred'), 'error');
+      addToast(t('fillAllFields'), 'error');
       return;
     }
 
@@ -116,12 +120,12 @@ export default function AdminRewards() {
         setIcon('emoji_events');
         setImageUrl('');
       } else {
-        addToast(tRewards('failedProcess'), 'error');
+        addToast(t('failedProcess'), 'error');
       }
     } catch (error) {
-      addToast(tRewards('errorOccurred'), 'error');
+      addToast(t('errorOccurred'), 'error');
     }
-  }, [title, titleAr, description, descriptionAr, pointsCost, stock, type, icon, imageUrl, addToast, tRewards, fetchData]);
+  }, [title, titleAr, description, descriptionAr, pointsCost, stock, type, icon, imageUrl, addToast, tRewards, t, fetchData]);
 
   const handleProcessSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
@@ -136,18 +140,18 @@ export default function AdminRewards() {
       });
 
       if (res.ok) {
-        addToast(tRewards('processSuccess'), 'success');
+        addToast(t('processSuccess'), 'success');
         setIsFeedbackOpen(false);
         setSelectedRedId(null);
         setFeedback('');
         fetchData();
       } else {
-        addToast(tRewards('failedProcess'), 'error');
+        addToast(t('failedProcess'), 'error');
       }
     } catch (error) {
-      addToast(tRewards('errorOccurred'), 'error');
+      addToast(t('errorOccurred'), 'error');
     }
-  }, [selectedRedId, processStatus, feedback, addToast, fetchData, tRewards]);
+  }, [selectedRedId, processStatus, feedback, addToast, fetchData, t]);
 
   const openProcessModal = useCallback((id: string, status: 'approved' | 'rejected') => {
     setSelectedRedId(id);
@@ -164,7 +168,7 @@ export default function AdminRewards() {
             {tNav('rewards')}
           </h1>
           <p className="text-on-surface-variant text-sm">
-            {tRewards('description')}
+            {t('description')}
           </p>
         </div>
         <Button variant="primary" size="sm" onClick={() => setIsOpen(true)} icon="add" iconPosition="start">
@@ -183,7 +187,7 @@ export default function AdminRewards() {
                 : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
             }`}
           >
-            {tRewards('catalogTab')} ({rewards.length})
+            {t('catalogTab')} ({rewards.length})
           </button>
           <button
             onClick={() => setActiveTab('queue')}
@@ -193,13 +197,13 @@ export default function AdminRewards() {
                 : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
             }`}
           >
-            {tRewards('queueTab')} ({redemptions.length})
+            {t('queueTab')} ({redemptions.length})
           </button>
         </div>
 
         <SearchBar
           onSearch={handleSearch}
-          placeholder={activeTab === 'catalog' ? tRewards('searchCatalog') : tRewards('searchQueue')}
+          placeholder={activeTab === 'catalog' ? t('searchCatalog') : t('searchQueue')}
           resultCount={activeTab === 'catalog' ? filteredRewards.length : filteredRedemptions.length}
           totalCount={activeTab === 'catalog' ? rewards.length : redemptions.length}
           className="w-full sm:w-80"
@@ -209,6 +213,9 @@ export default function AdminRewards() {
       {/* ── TAB: CATALOG ──────────────────────────────────────────────────────── */}
       {activeTab === 'catalog' && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {filteredRewards.length === 0 && (
+            <p className="col-span-full text-center text-sm text-on-surface-variant py-12">{t('emptyCatalog')}</p>
+          )}
           {filteredRewards?.map((item) => (
             <Card key={item.id} className="border border-outline-variant bg-surface-container-lowest shadow-sm flex flex-col justify-between">
               <CardContent className="p-6 space-y-4">
@@ -227,14 +234,14 @@ export default function AdminRewards() {
 
                 <div className="space-y-1">
                   <CardTitle className="text-lg font-black text-on-surface">
-                    {item.title}
+                    {isAr && item.titleAr ? item.titleAr : item.title}
                   </CardTitle>
-                  <p className="text-xs text-on-surface-variant line-clamp-2">{item.description}</p>
+                  <p className="text-xs text-on-surface-variant line-clamp-2">{isAr && item.descriptionAr ? item.descriptionAr : item.description}</p>
                 </div>
 
                 <div className="flex justify-between items-center text-xs font-bold text-outline pt-2 border-t border-outline-variant/60">
                   <span>{tRewards('stockLabel', { stock: item.stock })}</span>
-                  <span className="capitalize">{item.type}</span>
+                  <span>{item.type === 'physical' || item.type === 'digital' ? t(`type.${item.type}`) : item.type}</span>
                 </div>
               </CardContent>
             </Card>
@@ -245,16 +252,19 @@ export default function AdminRewards() {
       {/* ── TAB: REDEMPTION QUEUE ───────────────────────────────────────────── */}
       {activeTab === 'queue' && (
         <div className="grid grid-cols-1 gap-4">
+          {filteredRedemptions.length === 0 && (
+            <p className="text-center text-sm text-on-surface-variant py-12">{t('emptyQueue')}</p>
+          )}
           {filteredRedemptions?.map((red) => (
             <Card key={red.id} className="border border-outline-variant bg-surface-container-lowest shadow-sm">
               <CardContent className="p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-black text-on-surface">{red.studentName}</span>
-                    <span className="text-xs text-outline">• {red.createdAt}</span>
+                    <span className="text-xs text-outline">• {new Date(red.createdAt).toLocaleString(dateLocale, { dateStyle: 'medium', timeStyle: 'short' })}</span>
                   </div>
                   <p className="text-xs text-on-surface-variant font-medium">
-                    {tRewards('requested')} <strong className="text-on-surface">{red.itemTitle}</strong> ({red.pointsCost} {tRewards('pts')})
+                    {t('requested')} <strong className="text-on-surface">{isAr && red.itemTitleAr ? red.itemTitleAr : red.itemTitle}</strong> ({red.pointsCost} {t('pts')})
                   </p>
                 </div>
 
@@ -267,21 +277,21 @@ export default function AdminRewards() {
                         className="text-error border-error/30 hover:bg-error/10"
                         onClick={() => openProcessModal(red.id, 'rejected')}
                       >
-                        {tRewards('reject')}
+                        {t('reject')}
                       </Button>
                       <Button
                         variant="primary"
                         size="sm"
                         onClick={() => openProcessModal(red.id, 'approved')}
                       >
-                        {tRewards('approve')}
+                        {t('approve')}
                       </Button>
                     </>
                   ) : (
                     <span className={`text-xs font-extrabold capitalize px-3 py-1 rounded-full ${
                       red.status === 'approved' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
                     }`}>
-                      {red.status}
+                      {t.has(`status.${red.status}`) ? t(`status.${red.status}`) : red.status}
                     </span>
                   )}
                 </div>
@@ -298,21 +308,21 @@ export default function AdminRewards() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-on-surface-variant">{tRewards('itemNameEn')}</label>
-                <Input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Coptic Cross Keychain" />
+                <Input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('titleEnPlaceholder')} />
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-on-surface-variant">{tRewards('itemNameAr')}</label>
-                <Input required value={titleAr} onChange={(e) => setTitleAr(e.target.value)} placeholder="مثال: ميدالية صليب قبطي" />
+                <Input required value={titleAr} onChange={(e) => setTitleAr(e.target.value)} placeholder={t('titleArPlaceholder')} />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-on-surface-variant">{tRewards('descEn')}</label>
+                <label className="text-xs font-bold text-on-surface-variant">{t('descEn')}</label>
                 <Input required value={description} onChange={(e) => setDescription(e.target.value)} />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-on-surface-variant">{tRewards('descAr')}</label>
+                <label className="text-xs font-bold text-on-surface-variant">{t('descAr')}</label>
                 <Input required value={descriptionAr} onChange={(e) => setDescriptionAr(e.target.value)} />
               </div>
             </div>
@@ -333,7 +343,7 @@ export default function AdminRewards() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-on-surface-variant">{tRewards('imgUrlOpt')}</label>
+              <label className="text-xs font-bold text-on-surface-variant">{t('imgUrlOpt')}</label>
               <Input value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://example.com/image.jpg" />
             </div>
 
@@ -351,13 +361,13 @@ export default function AdminRewards() {
 
       {/* Process Redemption Modal */}
       {isFeedbackOpen && (
-        <Modal isOpen={true} onClose={() => setIsFeedbackOpen(false)} title={processStatus === 'approved' ? tRewards('confirmApprove') : tRewards('confirmReject')}>
+        <Modal isOpen={true} onClose={() => setIsFeedbackOpen(false)} title={processStatus === 'approved' ? t('confirmApprove') : t('confirmReject')}>
           <form onSubmit={handleProcessSubmit} className="space-y-4 pt-2">
             <p className="text-xs text-on-surface-variant">
-              {tRewards('feedbackInstruct')}
+              {t('feedbackInstruct')}
             </p>
             <Input
-              placeholder={tRewards('feedbackPlace')}
+              placeholder={t('feedbackPlace')}
               value={feedback}
               onChange={(e) => setFeedback(e.target.value)}
             />
@@ -366,7 +376,7 @@ export default function AdminRewards() {
                 {tCommon('cancel')}
               </Button>
               <Button variant="primary" size="sm" type="submit">
-                {tRewards('submitProcess')}
+                {t('submitProcess')}
               </Button>
             </div>
           </form>

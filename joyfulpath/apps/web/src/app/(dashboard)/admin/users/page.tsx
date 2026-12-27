@@ -36,6 +36,9 @@ export default function AdminUsers() {
   const tNav = useTranslations('nav');
   const tUsers = useTranslations('users');
   const tCommon = useTranslations('common');
+  const t = useTranslations('adminPages.users');
+  const tRoles = useTranslations('adminPages.roles');
+  const roleLabel = (r: string) => (tRoles.has(r) ? tRoles(r) : r);
   const addToast = useNotificationStore(s => s.addToast);
 
   const [users, setUsers] = useState<UserAccount[]>([]);
@@ -123,20 +126,20 @@ export default function AdminUsers() {
       });
 
       const newUser = await res.json();
-      if (!res.ok) throw new Error(newUser?.message || 'Failed to create');
+      if (!res.ok) throw new Error(newUser?.message || t('createFailed'));
       setUsers((prev) => [toRow(newUser), ...prev]);
       setCreatedLogin({ username: newUser.username, password: newUser.temporaryPassword || passwordOrPin });
       setIsOpenAdd(false);
-      addToast(tUsers('addSuccess') || 'User created successfully', 'success');
+      addToast(tUsers('addSuccess'), 'success');
 
       setName('');
       setUsernameOrEmail('');
       setPasswordOrPin('');
       setRole('student');
     } catch (error: any) {
-      addToast(error?.message || 'Failed to create user', 'error');
+      addToast(error?.message || t('createFailed'), 'error');
     }
-  }, [name, usernameOrEmail, passwordOrPin, role, addToast, tUsers]);
+  }, [name, usernameOrEmail, passwordOrPin, role, addToast, tUsers, t]);
 
   const openEditModal = useCallback((user: UserAccount) => {
     setEditingUserId(user.id);
@@ -158,11 +161,11 @@ export default function AdminUsers() {
       
       setUsers(prev => prev?.map(u => u.id === editingUserId ? { ...u, name, usernameOrEmail, role } : u));
       setIsOpenEdit(false);
-      addToast('User updated successfully', 'success');
+      addToast(t('updated'), 'success');
     } catch (e) {
-      addToast('Failed to update user', 'error');
+      addToast(t('updateFailed'), 'error');
     }
-  }, [editingUserId, name, usernameOrEmail, role, addToast]);
+  }, [editingUserId, name, usernameOrEmail, role, addToast, t]);
 
   const toggleUserActive = useCallback(async (id: string, currentStatus: boolean) => {
     try {
@@ -174,11 +177,11 @@ export default function AdminUsers() {
       if (!res.ok) throw new Error();
       
       setUsers(prev => prev?.map(u => u.id === id ? { ...u, isActive: !currentStatus } : u));
-      addToast(`User ${!currentStatus ? 'activated' : 'deactivated'} successfully`, 'success');
+      addToast(!currentStatus ? t('activated') : t('deactivated'), 'success');
     } catch (e) {
-      addToast('Failed to change status', 'error');
+      addToast(t('statusFailed'), 'error');
     }
-  }, [addToast]);
+  }, [addToast, t]);
 
   const openResetPasswordModal = useCallback((id: string) => {
     setResettingUserId(id);
@@ -197,25 +200,25 @@ export default function AdminUsers() {
       });
       if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.message);
       
-      addToast('Password reset successfully', 'success');
+      addToast(t('passwordReset'), 'success');
       setIsOpenResetPwd(false);
     } catch (e: any) {
-      addToast(e?.message || 'Failed to reset password', 'error');
+      addToast(e?.message || t('passwordResetFailed'), 'error');
     }
-  }, [passwordOrPin, resettingUserId, addToast]);
+  }, [passwordOrPin, resettingUserId, addToast, t]);
 
   const handleDeleteUser = useCallback(async (id: string) => {
-    if (confirm('Are you sure you want to delete this user?')) {
+    if (confirm(t('confirmDelete'))) {
       try {
         const res = await fetch(`/api/users/${id}`, { method: 'DELETE' });
         if (!res.ok) throw new Error();
         setUsers((prev) => prev?.filter((u) => u.id !== id));
-        addToast(tCommon('success') || 'User deleted successfully', 'success');
+        addToast(t('deleted'), 'success');
       } catch (e) {
-        addToast('Failed to delete user', 'error');
+        addToast(t('deleteFailed'), 'error');
       }
     }
-  }, [addToast, tCommon]);
+  }, [addToast, t]);
 
   const downloadTemplate = () => {
     // Leave the password column empty: each new account gets its own one-time password.
@@ -241,18 +244,18 @@ export default function AdminUsers() {
       // The login cookie travels with the request; it can't be read from the page.
       const res = await fetch('/api/users/import', { method: 'POST', body: formData });
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.message || 'Upload failed');
+      if (!res.ok) throw new Error(data?.message || t('uploadFailed'));
 
       setImportSummary({
         success: data.imported,
         failed: data.failed || 0,
-        errors: (data.errors || []).map((e: any) => `Row ${e.row}${e.username ? ` (${e.username})` : ''}: ${e.message}`),
+        errors: (data.errors || []).map((e: any) => t('rowError', { row: e.row, username: e.username ? ` (${e.username})` : '', message: e.message })),
         credentials: data.credentials || [],
       });
-      addToast(tUsers('importSuccess') || 'Import completed', 'success');
+      addToast(tUsers('importSuccess'), 'success');
       fetchUsers();
     } catch (error) {
-      addToast('Error uploading CSV file.', 'error');
+      addToast(t('uploadFailed'), 'error');
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
@@ -271,7 +274,7 @@ export default function AdminUsers() {
         </div>
         <div className="flex gap-3">
           <Button variant="outline" size="sm" onClick={() => window.print()} icon="print">
-            Print Login Cards
+            {t('printCards')}
           </Button>
           <Button variant="outline" size="sm" onClick={() => setIsOpenImport(true)} icon="upload_file">
             {tUsers('importCsv')}
@@ -295,7 +298,7 @@ export default function AdminUsers() {
                   : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
               }`}
             >
-              {r === 'all' ? 'All Roles' : r}
+              {r === 'all' ? t('allRoles') : roleLabel(r)}
             </button>
           ))}
         </div>
@@ -317,23 +320,23 @@ export default function AdminUsers() {
               <thead>
                 <tr className="border-b border-outline-variant/60 text-outline text-xs uppercase font-black">
                   <th className="px-6 py-4 text-start">{tUsers('fullName')}</th>
-                  <th className="px-6 py-4 text-start">{tUsers('username')} / Email</th>
+                  <th className="px-6 py-4 text-start">{tUsers('username')} / {tUsers('email')}</th>
                   <th className="px-6 py-4 text-start">{tUsers('role')}</th>
-                  <th className="px-6 py-4 text-start">Status</th>
-                  <th className="px-6 py-4 text-end">Actions</th>
+                  <th className="px-6 py-4 text-start">{t('status')}</th>
+                  <th className="px-6 py-4 text-end">{t('actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant/40">
                 {loading ? (
                   <tr>
                     <td colSpan={5} className="text-center py-8 text-on-surface-variant font-medium">
-                      Loading users...
+                      {t('loading')}
                     </td>
                   </tr>
                 ) : filteredUsers.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="text-center py-8 text-on-surface-variant font-medium">
-                      No users found.
+                      {t('empty')}
                     </td>
                   </tr>
                 ) : (
@@ -343,26 +346,26 @@ export default function AdminUsers() {
                       <td className="px-6 py-4 text-on-surface-variant">{user.usernameOrEmail}</td>
                       <td className="px-6 py-4">
                         <BadgeTag variant={user.role === 'admin' ? 'primary' : user.role === 'instructor' ? 'secondary' : user.role === 'parent' ? 'outline' : 'outline'}>
-                          {user.role}
+                          {roleLabel(user.role)}
                         </BadgeTag>
                       </td>
                       <td className="px-6 py-4">
                         <BadgeTag variant={user.isActive === false ? 'error' : 'success'}>
-                          {user.isActive === false ? 'Inactive' : 'Active'}
+                          {user.isActive === false ? t('inactive') : t('active')}
                         </BadgeTag>
                       </td>
                       <td className="px-6 py-4 text-end">
                         <div className="flex justify-end gap-2">
-                          <Button variant="ghost" size="sm" onClick={() => toggleUserActive(user.id, user.isActive !== false)} title={user.isActive === false ? "Activate" : "Deactivate"}>
+                          <Button variant="ghost" size="sm" onClick={() => toggleUserActive(user.id, user.isActive !== false)} title={user.isActive === false ? t('activate') : t('deactivate')}>
                             <span className="material-symbols-outlined text-xl">{user.isActive === false ? 'check_circle' : 'block'}</span>
                           </Button>
-                          <Button variant="ghost" size="sm" onClick={() => openResetPasswordModal(user.id)} title="Reset Password">
+                          <Button variant="ghost" size="sm" onClick={() => openResetPasswordModal(user.id)} title={t('resetPassword')}>
                             <span className="material-symbols-outlined text-xl">key</span>
                           </Button>
-                          <Button variant="ghost" size="sm" onClick={() => openEditModal(user)} title="Edit">
+                          <Button variant="ghost" size="sm" onClick={() => openEditModal(user)} title={tCommon('edit')}>
                             <span className="material-symbols-outlined text-xl">edit</span>
                           </Button>
-                          <Button variant="ghost" size="sm" className="text-error hover:bg-error/10" onClick={() => handleDeleteUser(user.id)} title="Delete">
+                          <Button variant="ghost" size="sm" className="text-error hover:bg-error/10" onClick={() => handleDeleteUser(user.id)} title={tCommon('delete')}>
                             <span className="material-symbols-outlined text-xl">delete</span>
                           </Button>
                         </div>
@@ -378,13 +381,13 @@ export default function AdminUsers() {
 
       {/* Add User Modal */}
       {createdLogin && (
-        <Modal isOpen={true} onClose={() => setCreatedLogin(null)} title="Login details">
+        <Modal isOpen={true} onClose={() => setCreatedLogin(null)} title={t('loginDetails')}>
           <div className="space-y-3 text-sm">
-            <p>Give these to the person. They will choose their own password when they first sign in.</p>
+            <p>{t('loginDetailsHint')}</p>
             <p className="font-mono bg-surface-container p-3 rounded-xl">
               {createdLogin.username}<br />{createdLogin.password}
             </p>
-            <Button variant="primary" size="sm" onClick={() => setCreatedLogin(null)}>Done</Button>
+            <Button variant="primary" size="sm" onClick={() => setCreatedLogin(null)}>{t('done')}</Button>
           </div>
         </Modal>
       )}
@@ -404,7 +407,7 @@ export default function AdminUsers() {
 
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-on-surface-variant">{tUsers('password')} / {tUsers('pin')}</label>
-              <Input type="password" value={passwordOrPin} placeholder="Leave empty for a one-time password" onChange={(e) => setPasswordOrPin(e.target.value)} />
+              <Input type="password" value={passwordOrPin} placeholder={t('passwordPlaceholder')} onChange={(e) => setPasswordOrPin(e.target.value)} />
             </div>
 
             <div className="space-y-1.5">
@@ -414,20 +417,20 @@ export default function AdminUsers() {
                 onChange={(e) => setRole(e.target.value as any)}
                 className="w-full p-3 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface text-sm font-medium"
               >
-                <option value="student">{tUsers('studentRole')}</option>
-                <option value="parent">{tUsers('parentRole')}</option>
-                <option value="instructor">{tUsers('instructorRole')}</option>
-                <option value="admin">{tUsers('adminRole')}</option>
-                <option value="priest">Priest / كاهن</option>
+                <option value="student">{tRoles('student')}</option>
+                <option value="parent">{tRoles('parent')}</option>
+                <option value="instructor">{tRoles('instructor')}</option>
+                <option value="admin">{tRoles('admin')}</option>
+                <option value="priest">{tRoles('priest')}</option>
               </select>
             </div>
 
             <div className="flex gap-3 justify-end pt-4 border-t border-outline-variant">
               <Button variant="outline" size="sm" type="button" onClick={() => setIsOpenAdd(false)}>
-                {tCommon('cancel') || 'Cancel'}
+                {tCommon('cancel')}
               </Button>
               <Button variant="primary" size="sm" type="submit">
-                {tCommon('create') || 'Create'}
+                {tCommon('create')}
               </Button>
             </div>
           </form>
@@ -436,7 +439,7 @@ export default function AdminUsers() {
 
       {/* Edit User Modal */}
       {isOpenEdit && (
-        <Modal isOpen={true} onClose={() => setIsOpenEdit(false)} title="Edit User">
+        <Modal isOpen={true} onClose={() => setIsOpenEdit(false)} title={t('editUser')}>
           <form onSubmit={handleEditUser} className="space-y-4 pt-2">
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-on-surface-variant">{tUsers('fullName')}</label>
@@ -455,20 +458,20 @@ export default function AdminUsers() {
                 onChange={(e) => setRole(e.target.value as any)}
                 className="w-full p-3 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface text-sm font-medium"
               >
-                <option value="student">{tUsers('studentRole')}</option>
-                <option value="parent">{tUsers('parentRole')}</option>
-                <option value="instructor">{tUsers('instructorRole')}</option>
-                <option value="admin">{tUsers('adminRole')}</option>
-                <option value="priest">Priest / كاهن</option>
+                <option value="student">{tRoles('student')}</option>
+                <option value="parent">{tRoles('parent')}</option>
+                <option value="instructor">{tRoles('instructor')}</option>
+                <option value="admin">{tRoles('admin')}</option>
+                <option value="priest">{tRoles('priest')}</option>
               </select>
             </div>
 
             <div className="flex gap-3 justify-end pt-4 border-t border-outline-variant">
               <Button variant="outline" size="sm" type="button" onClick={() => setIsOpenEdit(false)}>
-                {tCommon('cancel') || 'Cancel'}
+                {tCommon('cancel')}
               </Button>
               <Button variant="primary" size="sm" type="submit">
-                Save Changes
+                {t('saveChanges')}
               </Button>
             </div>
           </form>
@@ -477,19 +480,19 @@ export default function AdminUsers() {
 
       {/* Reset Password Modal */}
       {isOpenResetPwd && (
-        <Modal isOpen={true} onClose={() => setIsOpenResetPwd(false)} title="Reset Password">
+        <Modal isOpen={true} onClose={() => setIsOpenResetPwd(false)} title={t('resetPassword')}>
           <form onSubmit={handleResetPassword} className="space-y-4 pt-2">
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-on-surface-variant">New Password / PIN</label>
-              <Input type="password" value={passwordOrPin} placeholder="Leave empty for a one-time password" onChange={(e) => setPasswordOrPin(e.target.value)} />
+              <label className="text-xs font-bold text-on-surface-variant">{t('newPassword')}</label>
+              <Input type="password" value={passwordOrPin} placeholder={t('passwordPlaceholder')} onChange={(e) => setPasswordOrPin(e.target.value)} />
             </div>
 
             <div className="flex gap-3 justify-end pt-4 border-t border-outline-variant">
               <Button variant="outline" size="sm" type="button" onClick={() => setIsOpenResetPwd(false)}>
-                {tCommon('cancel') || 'Cancel'}
+                {tCommon('cancel')}
               </Button>
               <Button variant="primary" size="sm" type="submit">
-                Reset Password
+                {t('resetPassword')}
               </Button>
             </div>
           </form>
@@ -498,17 +501,17 @@ export default function AdminUsers() {
 
       {/* CSV Import Modal */}
       {isOpenImport && (
-        <Modal isOpen={true} onClose={() => { setIsOpenImport(false); setImportSummary(null); }} title={tUsers('csvImport') || 'Bulk Import Users'}>
+        <Modal isOpen={true} onClose={() => { setIsOpenImport(false); setImportSummary(null); }} title={tUsers('csvImport')}>
           <div className="space-y-4 pt-2">
             {!importSummary ? (
               <>
                 <div className="flex justify-between items-center bg-surface-container-low p-4 rounded-xl border border-outline-variant">
                   <div>
-                    <h4 className="font-bold text-sm text-on-surface">CSV Template</h4>
-                    <p className="text-xs text-on-surface-variant">Download the template to see the required format.</p>
+                    <h4 className="font-bold text-sm text-on-surface">{t('csvTemplate')}</h4>
+                    <p className="text-xs text-on-surface-variant">{t('csvTemplateHint')}</p>
                   </div>
                   <Button variant="outline" size="sm" onClick={downloadTemplate} icon="download">
-                    Template
+                    {t('template')}
                   </Button>
                 </div>
                 
@@ -518,7 +521,7 @@ export default function AdminUsers() {
                 >
                   <input type="file" accept=".csv" className="hidden" ref={fileInputRef} onChange={handleFileUpload} />
                   <span className="material-symbols-outlined text-[48px] text-primary">upload_file</span>
-                  <p className="text-sm font-bold text-on-surface">{tUsers('dragDrop') || 'Click to select CSV file'}</p>
+                  <p className="text-sm font-bold text-on-surface">{tUsers('dragDrop')}</p>
                 </div>
               </>
             ) : (
@@ -526,17 +529,17 @@ export default function AdminUsers() {
                 <div className="flex gap-4">
                   <div className="flex-1 bg-success/10 border border-success/30 p-4 rounded-xl text-center">
                     <div className="text-2xl font-black text-success">{importSummary.success}</div>
-                    <div className="text-xs font-bold text-success">Imported</div>
+                    <div className="text-xs font-bold text-success">{t('imported')}</div>
                   </div>
                   <div className="flex-1 bg-error/10 border border-error/30 p-4 rounded-xl text-center">
                     <div className="text-2xl font-black text-error">{importSummary.failed}</div>
-                    <div className="text-xs font-bold text-error">Failed</div>
+                    <div className="text-xs font-bold text-error">{t('failed')}</div>
                   </div>
                 </div>
                 
                 {importSummary.credentials.length > 0 && (
                   <div className="bg-surface-container-lowest border border-primary/20 p-4 rounded-xl max-h-48 overflow-y-auto space-y-2">
-                    <h5 className="text-xs font-bold text-primary">One-time passwords (shown only now, everyone changes theirs at first login):</h5>
+                    <h5 className="text-xs font-bold text-primary">{t('oneTimePasswords')}</h5>
                     <ul className="text-xs font-mono space-y-1">
                       {importSummary.credentials.map((c) => <li key={c.username}>{c.username}: {c.temporaryPassword}</li>)}
                     </ul>
@@ -544,13 +547,13 @@ export default function AdminUsers() {
                       const csv = 'username,temporaryPassword\n' + importSummary.credentials.map((c) => `${c.username},${c.temporaryPassword}`).join('\n');
                       const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
                       const a = document.createElement('a'); a.href = url; a.download = 'new-logins.csv'; a.click(); URL.revokeObjectURL(url);
-                    }}>Download logins</Button>
+                    }}>{t('downloadLogins')}</Button>
                   </div>
                 )}
 
                 {importSummary.errors.length > 0 && (
                   <div className="bg-surface-container-lowest border border-error/20 p-4 rounded-xl max-h-40 overflow-y-auto">
-                    <h5 className="text-xs font-bold text-error mb-2">Errors:</h5>
+                    <h5 className="text-xs font-bold text-error mb-2">{t('errors')}</h5>
                     <ul className="text-xs text-on-surface-variant space-y-1 list-disc ps-4">
                       {importSummary.errors?.map((err, i) => <li key={i}>{err}</li>)}
                     </ul>
@@ -561,7 +564,7 @@ export default function AdminUsers() {
             
             <div className="flex gap-3 justify-end pt-4 border-t border-outline-variant">
               <Button variant="outline" size="sm" onClick={() => { setIsOpenImport(false); setImportSummary(null); }}>
-                {tCommon('close') || 'Close'}
+                {t('close')}
               </Button>
             </div>
           </div>
@@ -571,25 +574,25 @@ export default function AdminUsers() {
       {/* Hidden Printable Section for Login Cards */}
       <div className="hidden print:block fixed inset-0 bg-white z-[9999] overflow-visible">
         <div className="p-8">
-          <h1 className="text-2xl font-bold mb-6 text-center text-black">Student Login Cards</h1>
+          <h1 className="text-2xl font-bold mb-6 text-center text-black">{t('loginCardsTitle')}</h1>
           <div className="grid grid-cols-2 gap-8">
             {filteredUsers?.filter(u => u.role === 'student')?.map((user) => (
               <div key={user.id} className="border-2 border-black rounded-xl p-6 break-inside-avoid shadow-none">
                 <div className="flex items-center gap-2 mb-4 border-b border-black pb-4">
                   <span className="material-symbols-outlined text-3xl">church</span>
-                  <span className="text-xl font-bold">newsl w nwasl ll sama</span>
+                  <span className="text-xl font-bold">{tCommon('appName')}</span>
                 </div>
                 <div className="space-y-4 text-lg">
                   <div>
-                    <span className="font-bold block text-sm text-gray-600">Name:</span>
+                    <span className="font-bold block text-sm text-gray-600">{t('cardName')}</span>
                     <span className="font-black text-xl">{user.name}</span>
                   </div>
                   <div>
-                    <span className="font-bold block text-sm text-gray-600">Username:</span>
+                    <span className="font-bold block text-sm text-gray-600">{t('cardUsername')}</span>
                     <span className="font-mono bg-gray-100 px-2 py-1 rounded inline-block">{user.usernameOrEmail}</span>
                   </div>
                   <div>
-                    <span className="font-bold block text-sm text-gray-600">PIN / Password:</span>
+                    <span className="font-bold block text-sm text-gray-600">{t('cardPassword')}</span>
                     <span className="font-mono bg-gray-100 px-8 py-1 rounded inline-block text-gray-100 selection:text-transparent border border-dashed border-gray-400">______</span>
                   </div>
                 </div>
@@ -597,7 +600,7 @@ export default function AdminUsers() {
             ))}
           </div>
           {filteredUsers?.filter(u => u.role === 'student').length === 0 && (
-            <p className="text-center text-gray-500 mt-10">No student users found to print.</p>
+            <p className="text-center text-gray-500 mt-10">{t('noCardsToPrint')}</p>
           )}
         </div>
       </div>

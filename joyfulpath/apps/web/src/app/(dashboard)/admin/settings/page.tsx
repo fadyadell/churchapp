@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useTranslations, useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { Card, CardContent, CardTitle, CardHeader, Button, Input } from '@/components/ui';
 import { useNotificationStore } from '@/stores/notifications.store';
 import { apiClient } from '@/lib/apiClient';
@@ -10,10 +10,9 @@ export default function AdminSettings() {
   const tNav = useTranslations('nav');
   const tSettings = useTranslations('settings');
   const tCommon = useTranslations('common');
+  const t = useTranslations('adminPages.settings');
   const addToast = useNotificationStore(s => s.addToast);
 
-  const locale = useLocale();
-  const isAr = locale === 'ar';
   const [maintenance, setMaintenance] = useState(false);
   const [allowRegister, setAllowRegister] = useState(true);
   const [xpMultiplier, setXpMultiplier] = useState(1);
@@ -116,9 +115,7 @@ export default function AdminSettings() {
 
         {/* Backups are made by the database host, not from this page. */}
         <p className="text-xs text-on-surface-variant">
-          {isAr
-            ? 'النسخ الاحتياطي لقاعدة البيانات يتم من خلال مزود قاعدة البيانات (مثل النسخ اليومي التلقائي).'
-            : "Database backups are made by your database host (for example its daily automatic backups)."}
+          {t('backupNote')}
         </p>
 
         <div className="flex justify-end gap-3 pt-2">

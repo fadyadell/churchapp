@@ -10,20 +10,27 @@ const AVATARS = ['🏆', '⭐', '🌟', '💎', '🔥'];
 export default function AdminAnalytics() {
  const tNav = useTranslations('nav');
  const tAnalytics = useTranslations('analytics');
- const tCommon = useTranslations('common');
+ const t = useTranslations('adminPages.analytics');
 
  const locale = useLocale();
  const isAr = locale === 'ar';
+ const numLocale = isAr ? 'ar-EG' : 'en-US';
+ const DAY_KEYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+ const dayLabel = (d: string) => (DAY_KEYS.includes(d) ? t(`days.${d}`) : d);
 
 
  const { data } = useApiData<any>('/analytics/insights');
+ const { data: totals } = useApiData<any>('/analytics/dashboard');
  const stats = {
  totalStudents: data?.totalStudents ?? 0,
  totalPointsRedeemed: data?.totalPointsRedeemed ?? 0,
  totalPointsAwarded: data?.totalPointsAwarded ?? 0,
  };
- const ATTENDANCE_TREND: { week: string; value: number }[] = data?.attendanceTrend ?? [];
- const WEEKLY_ACTIVE: { label: string; value: number }[] = data?.weeklyActive ?? [];
+ const ATTENDANCE_TREND: { week: string; value: number }[] = (data?.attendanceTrend ?? []).map((w: any, i: number) => ({
+ ...w,
+ week: t('weekShort', { n: i + 1 }),
+ }));
+ const WEEKLY_ACTIVE: { label: string; value: number }[] = (data?.weeklyActive ?? []).map((d: any) => ({ ...d, label: dayLabel(d.label) }));
  const XP_DISTRIBUTION: { bracket: string; count: number; color: string }[] = data?.xpDistribution ?? [];
  const TOP_STUDENTS: any[] = (data?.topStudents ?? []).map((st: any, i: number) => ({ ...st, avatar: AVATARS[i] || "⭐" }));
  const RETENTION_FUNNEL: { stage: string; stageAr: string; count: number; pct: number }[] = data?.retentionFunnel ?? [];
@@ -31,6 +38,11 @@ export default function AdminAnalytics() {
  const ENGAGEMENT_HEATMAP: number[][] = data?.heatmap ?? [];
  const DAYS: string[] = data?.days ?? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
+ const attendanceAvg: number | null = typeof totals?.attendanceRate === 'number' ? totals.attendanceRate : null;
+ // Average of the per-class submission completion rates.
+ const completionAvg: number | null = CLASS_PERFORMANCE.length
+ ? Math.round(CLASS_PERFORMANCE.reduce((sum, c) => sum + (Number(c.value) || 0), 0) / CLASS_PERFORMANCE.length)
+ : null;
  const redeemPct = stats.totalPointsAwarded ? Math.round((stats.totalPointsRedeemed / stats.totalPointsAwarded) * 100) : 0;
 
  const maxXpCount = Math.max(1, ...XP_DISTRIBUTION.map(d => d.count));
@@ -50,20 +62,16 @@ export default function AdminAnalytics() {
  {/* ── Top Stats Cards ── */}
  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
  {[
- { label: tAnalytics('attendanceAverage'), value: '88.5%', trend: '+4.2%', icon: 'event_available', iconBg: 'bg-blue-50 text-blue-500 ' },
- { label: tAnalytics('completionRate'), value: '74.2%', trend: '+8.1%', icon: 'task_alt', iconBg: 'bg-green-50 text-green-500 ' },
- { label: isAr ? 'إجمالي الطلاب' : 'Total Students', value: String(stats.totalStudents), trend: '+5', icon: 'groups', iconBg: 'bg-purple-50 text-purple-500 ' },
- { label: tAnalytics('totalPointsRedeemed'), value: stats.totalPointsRedeemed.toLocaleString(), trend: '+320', icon: 'redeem', iconBg: 'bg-orange-50 text-orange-500 ' },
+ { label: tAnalytics('attendanceAverage'), value: attendanceAvg === null ? '—' : `${attendanceAvg}%`, icon: 'event_available', iconBg: 'bg-blue-50 text-blue-500 ' },
+ { label: tAnalytics('completionRate'), value: completionAvg === null ? '—' : `${completionAvg}%`, icon: 'task_alt', iconBg: 'bg-green-50 text-green-500 ' },
+ { label: t('totalStudents'), value: stats.totalStudents.toLocaleString(numLocale), icon: 'groups', iconBg: 'bg-purple-50 text-purple-500 ' },
+ { label: tAnalytics('totalPointsRedeemed'), value: stats.totalPointsRedeemed.toLocaleString(numLocale), icon: 'redeem', iconBg: 'bg-orange-50 text-orange-500 ' },
  ]?.map((stat, i) => (
  <Card key={i} className="border border-outline-variant bg-surface-container-lowest shadow-sm">
  <CardContent className="p-5 flex items-center justify-between">
  <div className="space-y-1">
  <p className="text-[10px] uppercase font-bold text-on-surface-variant/80 tracking-wider">{stat.label}</p>
  <h3 className="text-2xl font-extrabold text-on-surface">{stat.value}</h3>
- <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-tertiary">
- <span className="material-symbols-outlined text-[12px]">trending_up</span>
- {stat.trend}
- </span>
  </div>
  <div className={`w-11 h-11 rounded-full flex items-center justify-center ${stat.iconBg}`}>
  <span className="material-symbols-outlined text-[22px]" style={{ fontVariationSettings: "'FILL' 1" }}>{stat.icon}</span>
@@ -77,7 +85,7 @@ export default function AdminAnalytics() {
  {/* ── Attendance Trend ── */}
  <Card className="border border-outline-variant bg-surface-container-lowest shadow-sm">
  <CardHeader>
- <CardTitle className="text-lg font-black">{isAr ? 'اتجاه الحضور (8 أسابيع)' : 'Attendance Trend (8 Weeks)'}</CardTitle>
+ <CardTitle className="text-lg font-black">{t('attendanceTrend')}</CardTitle>
  </CardHeader>
  <CardContent className="p-6 pt-0 h-56">
  <ResponsiveContainer width="100%" height="100%">
@@ -87,7 +95,7 @@ export default function AdminAnalytics() {
  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: 'var(--on-surface-variant)' }} />
  <RechartsTooltip 
  contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
- formatter={(value: any) => [`${value}%`, 'Attendance']}
+ formatter={(value: any) => [`${value}%`, t('attendance')]}
  />
  <Line type="monotone" dataKey="value" stroke="var(--primary)" strokeWidth={3} dot={{ r: 4, strokeWidth: 2 }} activeDot={{ r: 6 }} />
  </LineChart>
@@ -121,14 +129,14 @@ export default function AdminAnalytics() {
  {/* ── XP Distribution ── */}
  <Card className="border border-outline-variant bg-surface-container-lowest shadow-sm">
  <CardHeader>
- <CardTitle className="text-lg font-black">{isAr ? 'توزيع نقاط الخبرة' : 'Student XP Distribution'}</CardTitle>
+ <CardTitle className="text-lg font-black">{t('xpDistribution')}</CardTitle>
  </CardHeader>
  <CardContent className="p-6 pt-0 space-y-3">
  {XP_DISTRIBUTION?.map((d, i) => (
  <div key={i} className="space-y-1">
  <div className="flex justify-between text-xs font-bold text-on-surface">
  <span>{d.bracket} XP</span>
- <span>{d.count} {isAr ? 'طالب' : 'students'}</span>
+ <span>{t('studentsCount', { count: d.count })}</span>
  </div>
  <div className="h-3 bg-surface-container-high rounded-full overflow-hidden">
  <div
@@ -144,7 +152,7 @@ export default function AdminAnalytics() {
  {/* ── Points Economy Donut ── */}
  <Card className="border border-outline-variant bg-surface-container-lowest shadow-sm">
  <CardHeader>
- <CardTitle className="text-lg font-black">{isAr ? 'اقتصاد النقاط' : 'Points Economy'}</CardTitle>
+ <CardTitle className="text-lg font-black">{t('pointsEconomy')}</CardTitle>
  </CardHeader>
  <CardContent className="p-6 pt-0 flex flex-col items-center gap-6">
  <div className="relative h-40 w-full mb-4">
@@ -152,8 +160,8 @@ export default function AdminAnalytics() {
  <PieChart>
  <Pie
  data={[
- { name: 'Redeemed', value: stats.totalPointsRedeemed },
- { name: 'Available', value: stats.totalPointsAwarded - stats.totalPointsRedeemed }
+ { name: t('redeemed'), value: stats.totalPointsRedeemed },
+ { name: t('available'), value: stats.totalPointsAwarded - stats.totalPointsRedeemed }
  ]}
  cx="50%"
  cy="50%"
@@ -176,13 +184,13 @@ export default function AdminAnalytics() {
  </div>
  <div className="flex gap-8 text-center mt-2">
  <div>
- <p className="text-xl font-extrabold text-on-surface">{stats.totalPointsAwarded.toLocaleString()}</p>
- <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">{isAr ? 'ممنوحة' : 'Awarded'}</p>
+ <p className="text-xl font-extrabold text-on-surface">{stats.totalPointsAwarded.toLocaleString(numLocale)}</p>
+ <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">{t('awarded')}</p>
  </div>
  <div className="w-px bg-outline-variant" />
  <div>
- <p className="text-xl font-extrabold text-primary">{stats.totalPointsRedeemed.toLocaleString()}</p>
- <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">{isAr ? 'مستبدلة' : 'Redeemed'}</p>
+ <p className="text-xl font-extrabold text-primary">{stats.totalPointsRedeemed.toLocaleString(numLocale)}</p>
+ <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">{t('redeemed')}</p>
  </div>
  </div>
  </CardContent>
@@ -193,7 +201,7 @@ export default function AdminAnalytics() {
  {/* ── Retention Funnel ── */}
  <Card className="border border-outline-variant bg-surface-container-lowest shadow-sm">
  <CardHeader>
- <CardTitle className="text-lg font-black">{isAr ? 'قمع الاحتفاظ' : 'Retention Funnel'}</CardTitle>
+ <CardTitle className="text-lg font-black">{t('retentionFunnel')}</CardTitle>
  </CardHeader>
  <CardContent className="p-6 pt-0 space-y-3">
  {RETENTION_FUNNEL?.map((step, i) => (
@@ -216,20 +224,20 @@ export default function AdminAnalytics() {
  {/* ── Engagement Heatmap ── */}
  <Card className="border border-outline-variant bg-surface-container-lowest shadow-sm">
  <CardHeader>
- <CardTitle className="text-lg font-black">{isAr ? 'خريطة التفاعل' : 'Engagement Heatmap'}</CardTitle>
+ <CardTitle className="text-lg font-black">{t('engagementHeatmap')}</CardTitle>
  </CardHeader>
  <CardContent className="p-6 pt-0">
  <div className="space-y-2">
  {/* Days header */}
  <div className="flex gap-2 ps-14">
  {DAYS?.map(d => (
- <div key={d} className="flex-1 text-center text-[10px] font-bold text-on-surface-variant">{d}</div>
+ <div key={d} className="flex-1 text-center text-[10px] font-bold text-on-surface-variant">{dayLabel(d)}</div>
  ))}
  </div>
  {/* Weeks */}
  {ENGAGEMENT_HEATMAP?.map((week, wi) => (
  <div key={wi} className="flex items-center gap-2">
- <span className="w-12 text-[10px] font-bold text-on-surface-variant text-end">{isAr ? `أسبوع ${wi + 1}` : `Week ${wi + 1}`}</span>
+ <span className="w-12 text-[10px] font-bold text-on-surface-variant text-end">{t('week', { n: wi + 1 })}</span>
  <div className="flex gap-2 flex-1">
  {week?.map((val, di) => {
  const intensity = Math.min(val / heatMax, 1);
@@ -240,7 +248,7 @@ export default function AdminAnalytics() {
  style={{
  backgroundColor: `rgba(0, 88, 190, ${0.1 + intensity * 0.8})`,
  }}
- title={`${DAYS[di]}: ${val} ${isAr ? 'نشاط' : 'activities'}`}
+ title={`${dayLabel(DAYS[di])}: ${t('activities', { count: val })}`}
  />
  );
  })}
@@ -249,11 +257,11 @@ export default function AdminAnalytics() {
  ))}
  {/* Legend */}
  <div className="flex items-center justify-end gap-1.5 pt-2">
- <span className="text-[10px] font-bold text-on-surface-variant">{isAr ? 'أقل' : 'Less'}</span>
+ <span className="text-[10px] font-bold text-on-surface-variant">{t('less')}</span>
  {[0.15, 0.3, 0.5, 0.7, 0.9]?.map((o, i) => (
  <div key={i} className="w-4 h-4 rounded" style={{ backgroundColor: `rgba(0, 88, 190, ${o})` }} />
  ))}
- <span className="text-[10px] font-bold text-on-surface-variant">{isAr ? 'أكثر' : 'More'}</span>
+ <span className="text-[10px] font-bold text-on-surface-variant">{t('more')}</span>
  </div>
  </div>
  </CardContent>
@@ -264,10 +272,11 @@ export default function AdminAnalytics() {
  {/* ── Top Performers ── */}
  <Card className="border border-outline-variant bg-surface-container-lowest shadow-sm">
  <CardHeader>
- <CardTitle className="text-lg font-black">{isAr ? 'أفضل الطلاب' : 'Top Performers'}</CardTitle>
+ <CardTitle className="text-lg font-black">{t('topPerformers')}</CardTitle>
  </CardHeader>
  <CardContent className="p-0">
  <div className="divide-y divide-outline-variant/60">
+ {TOP_STUDENTS.length === 0 && <p className="px-6 py-4 text-sm text-on-surface-variant">{t('noData')}</p>}
  {TOP_STUDENTS?.map((student, i) => (
  <div key={i} className="flex items-center justify-between px-6 py-3.5 hover:bg-surface-container/50 transition-colors">
  <div className="flex items-center gap-3">
@@ -278,11 +287,11 @@ export default function AdminAnalytics() {
  <div>
  <p className="text-sm font-bold text-on-surface">{student.name}</p>
  <p className="text-[10px] font-bold text-on-surface-variant">
- Level {student.level} • {student.badges} {isAr ? 'شارة' : 'badges'}
+ {t('levelBadges', { level: student.level, badges: student.badges })}
  </p>
  </div>
  </div>
- <span className="text-sm font-extrabold text-primary">{student.xp.toLocaleString()} XP</span>
+ <span className="text-sm font-extrabold text-primary">{student.xp.toLocaleString(numLocale)} XP</span>
  </div>
  ))}
  </div>
@@ -295,6 +304,7 @@ export default function AdminAnalytics() {
  <CardTitle className="text-lg font-black">{tAnalytics('submissionProgress')}</CardTitle>
  </CardHeader>
  <CardContent className="p-6 pt-0 space-y-4">
+ {CLASS_PERFORMANCE.length === 0 && <p className="text-sm text-on-surface-variant">{t('noData')}</p>}
  {CLASS_PERFORMANCE?.map((c) => (
  <div key={c.name} className="space-y-1.5">
  <div className="flex justify-between text-xs font-bold text-on-surface">

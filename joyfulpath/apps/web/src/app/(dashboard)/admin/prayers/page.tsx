@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo, useCallback } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Card, CardContent, CardTitle, Button, Input, SearchBar } from '@/components/ui';
 import { useApiData } from '@/hooks/useApiData';
 import { apiClient } from '@/lib/apiClient';
@@ -10,6 +10,9 @@ import { useNotificationStore } from '@/stores/notifications.store';
 export default function InstructorPrayers() {
   const tNav = useTranslations('nav');
   const tCommon = useTranslations('common');
+  const t = useTranslations('adminPages.prayers');
+  const locale = useLocale();
+  const dateLocale = locale === 'ar' ? 'ar-EG' : 'en-US';
   const { data, reload } = useApiData<any[]>('/prayer-requests');
   const prayers = data ?? [];
   const addToast = useNotificationStore(s => s.addToast);
@@ -46,12 +49,12 @@ export default function InstructorPrayers() {
     try {
       await apiClient.patch(`/prayer-requests/${id}`, { response: text.trim() });
       setResponseTexts((prev) => ({ ...prev, [id]: '' }));
-      addToast('Response sent successfully!', 'success');
+      addToast(t('responseSent'), 'success');
       reload();
     } catch (err: any) {
       addToast(err?.message || tCommon('error'), 'error');
     }
-  }, [responseTexts, addToast, reload, tCommon]);
+  }, [responseTexts, addToast, reload, tCommon, t]);
 
   const handleTextChange = useCallback((id: string, text: string) => {
     setResponseTexts((prev) => ({ ...prev, [id]: text }));
@@ -60,12 +63,12 @@ export default function InstructorPrayers() {
   const handleMarkPrayed = useCallback(async (id: string) => {
     try {
       await apiClient.post(`/prayer-requests/${id}/amen`);
-      addToast('Marked as prayed for!', 'success');
+      addToast(t('markedPrayed'), 'success');
       reload();
     } catch (err: any) {
       addToast(err?.message || tCommon('error'), 'error');
     }
-  }, [addToast, reload, tCommon]);
+  }, [addToast, reload, tCommon, t]);
 
   return (
     <div className="space-y-6 animate-[slide-up_0.4s_ease-out]">
@@ -74,7 +77,7 @@ export default function InstructorPrayers() {
           {tNav('prayers')}
         </h1>
         <p className="text-on-surface-variant text-sm max-w-2xl">
-          Review student prayer requests, send encouraging words, and keep track of answered prayers.
+          {t('description')}
         </p>
       </div>
 
@@ -89,7 +92,7 @@ export default function InstructorPrayers() {
                 : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
             }`}
           >
-            All Prayers
+            {t('tabAll')}
           </button>
           <button
             onClick={() => setActiveTab('pending')}
@@ -99,7 +102,7 @@ export default function InstructorPrayers() {
                 : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
             }`}
           >
-            Pending Response
+            {t('tabPending')}
           </button>
           <button
             onClick={() => setActiveTab('private')}
@@ -109,13 +112,13 @@ export default function InstructorPrayers() {
                 : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
             }`}
           >
-            Private Requests
+            {t('tabPrivate')}
           </button>
         </div>
 
         <SearchBar
           onSearch={handleSearch}
-          placeholder="Search by student name or prayer content..."
+          placeholder={t('searchPlaceholder')}
           resultCount={filteredPrayers.length}
           totalCount={prayers.length}
           className="w-full sm:w-80"
@@ -130,25 +133,25 @@ export default function InstructorPrayers() {
               <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center font-bold text-primary">
-                    {prayer.studentName[0]}
+                    {(prayer.studentName || '?')[0]}
                   </div>
                   <div>
                     <CardTitle className="text-base font-black text-on-surface">
                       {prayer.studentName}
                     </CardTitle>
-                    <p className="text-xs text-outline">{prayer.createdAt}</p>
+                    <p className="text-xs text-outline">{new Date(prayer.createdAt).toLocaleString(dateLocale, { dateStyle: 'medium', timeStyle: 'short' })}</p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2">
                   {prayer.isPrivate && (
                     <span className="text-[10px] font-black bg-purple-100 text-purple-700 px-2.5 py-1 rounded-full">
-                      Private
+                      {t('private')}
                     </span>
                   )}
                   {prayer.prayedCount > 0 && (
                     <span className="text-[10px] font-black bg-green-100 text-green-700 px-2.5 py-1 rounded-full">
-                      Prayed for ({prayer.prayedCount})
+                      {t('prayedFor', { count: prayer.prayedCount })}
                     </span>
                   )}
                 </div>
@@ -161,13 +164,13 @@ export default function InstructorPrayers() {
               {/* Response Section */}
               {prayer.response ? (
                 <div className="space-y-1.5 ps-4 border-s-2 border-primary">
-                  <p className="text-xs font-bold text-primary">Servant Response:</p>
+                  <p className="text-xs font-bold text-primary">{t('servantResponse')}</p>
                   <p className="text-xs text-on-surface-variant italic">{prayer.response}</p>
                 </div>
               ) : (
                 <form onSubmit={(e) => handleResponseSubmit(prayer.id, e)} className="space-y-3 pt-2">
                   <Input
-                    placeholder="Write an encouraging response..."
+                    placeholder={t('responsePlaceholder')}
                     value={responseTexts[prayer.id] || ''}
                     onChange={(e) => handleTextChange(prayer.id, e.target.value)}
                   />
@@ -178,10 +181,10 @@ export default function InstructorPrayers() {
                       size="sm"
                       onClick={() => handleMarkPrayed(prayer.id)}
                     >
-                      Mark as Prayed
+                      {t('markPrayed')}
                     </Button>
                     <Button type="submit" variant="primary" size="sm">
-                      Send Response
+                      {t('sendResponse')}
                     </Button>
                   </div>
                 </form>
@@ -193,7 +196,7 @@ export default function InstructorPrayers() {
         {filteredPrayers.length === 0 && (
           <div className="text-center py-16 bg-surface-container-lowest border border-outline-variant/60 rounded-2xl">
             <span className="material-symbols-outlined text-[48px] text-outline">volunteer_activism</span>
-            <p className="text-on-surface-variant text-sm font-bold mt-2">No prayer requests match your filter.</p>
+            <p className="text-on-surface-variant text-sm font-bold mt-2">{t('empty')}</p>
           </div>
         )}
       </div>

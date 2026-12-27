@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Card, CardContent, Button, BadgeTag, QRScanner, SearchBar, type ScanResult } from '@/components/ui';
 import { useNotificationStore } from '@/stores/notifications.store';
 
@@ -23,6 +23,9 @@ export default function AdminAttendancePage() {
   const tNav        = useTranslations('nav');
   const tAttendance = useTranslations('attendance');
   const tCommon     = useTranslations('common');
+  const t           = useTranslations('adminPages.attendance');
+  const locale      = useLocale();
+  const timeLocale  = locale === 'ar' ? 'ar-EG' : 'en-US';
   const addToast    = useNotificationStore(s => s.addToast);
 
   const [activeTab, setActiveTab] = useState<Tab>('roster');
@@ -112,10 +115,10 @@ export default function AdminAttendancePage() {
       if (res.ok) {
         addToast(tAttendance('saveSuccess'), 'success');
       } else {
-        addToast(data.message || 'Failed to save attendance', 'error');
+        addToast(data.message || t('saveFailed'), 'error');
       }
     } catch (err) {
-      addToast('An error occurred', 'error');
+      addToast(tCommon('error'), 'error');
     } finally {
       setIsSaving(false);
     }
@@ -130,7 +133,7 @@ export default function AdminAttendancePage() {
         {
           studentName: result.studentName,
           studentId: studentIdKey(rawCode),
-          time: new Date(result.checkInTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          time: new Date(result.checkInTime).toLocaleTimeString(timeLocale, { hour: '2-digit', minute: '2-digit' }),
           xp: result.xpAwarded,
           streak: result.newStreak,
         },
@@ -142,12 +145,12 @@ export default function AdminAttendancePage() {
     } else {
       setLastScanError(result.error);
     }
-  }, []);
+  }, [timeLocale]);
 
   const tabs: { id: Tab; label: string; icon: string }[] = useMemo(() => [
-    { id: 'roster',  label: 'قائمة الحضور',  icon: 'list_alt' },
-    { id: 'scanner', label: 'ماسح الرمز السريع (QR)', icon: 'qr_code_scanner' },
-  ], []);
+    { id: 'roster',  label: t('tabRoster'),  icon: 'list_alt' },
+    { id: 'scanner', label: t('tabScanner'), icon: 'qr_code_scanner' },
+  ], [t]);
 
   return (
     <div className="space-y-6 animate-[slide-up_0.4s_ease-out] pb-12">
@@ -194,7 +197,7 @@ export default function AdminAttendancePage() {
                   onChange={(e) => setSelectedClassId(e.target.value)}
                   className="h-10 px-3 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface focus:outline-none focus:border-primary text-sm font-medium"
                 >
-                  <option value="">-- اختر الفصل --</option>
+                  <option value="">{t('chooseClass')}</option>
                   {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </div>
@@ -236,22 +239,22 @@ export default function AdminAttendancePage() {
                 <table className="w-full text-start border-collapse text-sm">
                   <thead>
                     <tr className="border-b border-outline-variant/60 text-outline text-xs uppercase font-black">
-                      <th className="px-6 py-4 text-start">المخدوم</th>
-                      <th className="px-6 py-4 text-start">المواظبة</th>
-                      <th className="px-6 py-4 text-end">الحالة</th>
+                      <th className="px-6 py-4 text-start">{t('colStudent')}</th>
+                      <th className="px-6 py-4 text-start">{t('colStreak')}</th>
+                      <th className="px-6 py-4 text-end">{t('colStatus')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-outline-variant/40">
                     {loading ? (
                       <tr>
                          <td colSpan={3} className="px-6 py-8 text-center text-on-surface-variant">
-                            جاري تحميل المخدومين...
+                            {t('loadingStudents')}
                          </td>
                       </tr>
                     ) : filteredStudents.length === 0 ? (
                       <tr>
                          <td colSpan={3} className="px-6 py-8 text-center text-on-surface-variant">
-                            لا يوجد مخدومين.
+                            {t('noStudents')}
                          </td>
                       </tr>
                     ) : (
@@ -331,9 +334,9 @@ export default function AdminAttendancePage() {
                     </span>
                   </div>
                   <div>
-                    <h2 className="font-extrabold text-on-surface text-base">مسح رمز المخدوم</h2>
+                    <h2 className="font-extrabold text-on-surface text-base">{t('scanTitle')}</h2>
                     <p className="text-xs text-on-surface-variant">
-                      وجه الكاميرا نحو رمز المخدوم لتسجيل حضوره.
+                      {t('scanHint')}
                     </p>
                   </div>
                 </div>
@@ -357,9 +360,9 @@ export default function AdminAttendancePage() {
                 <span className="material-symbols-outlined text-success" style={{ fontVariationSettings: "'FILL' 1" }}>
                   fact_check
                 </span>
-                تسجيلات اليوم
+                {t('todayCheckIns')}
               </h2>
-              <BadgeTag variant="success">{checkIns.length} حضروا</BadgeTag>
+              <BadgeTag variant="success">{t('attendedCount', { count: checkIns.length })}</BadgeTag>
             </div>
 
             <Card className="border border-outline-variant bg-surface-container-lowest shadow-card">
@@ -369,9 +372,9 @@ export default function AdminAttendancePage() {
                     <span className="material-symbols-outlined text-[40px] text-outline">
                       qr_code
                     </span>
-                    <p className="text-sm font-bold text-on-surface-variant">لا توجد تسجيلات بعد</p>
+                    <p className="text-sm font-bold text-on-surface-variant">{t('noCheckIns')}</p>
                     <p className="text-xs text-on-surface-variant/70">
-                      قم بمسح رمز المخدوم لتسجيل حضوره.
+                      {t('noCheckInsHint')}
                     </p>
                   </div>
                 ) : (
@@ -390,9 +393,9 @@ export default function AdminAttendancePage() {
                           <div>
                             <p className="text-sm font-extrabold text-on-surface">{c.studentName}</p>
                             <div className="flex items-center gap-2 text-[10px] text-on-surface-variant font-medium">
-                              <span>🔥 {c.streak} أيام مواظبة</span>
+                              <span>🔥 {t('streakDays', { count: c.streak })}</span>
                               <span>·</span>
-                              <span className="text-primary font-bold">+{c.xp} نقطة</span>
+                              <span className="text-primary font-bold">{t('xpGained', { xp: c.xp })}</span>
                             </div>
                           </div>
                         </div>
@@ -410,7 +413,7 @@ export default function AdminAttendancePage() {
                 <Card className="border border-outline-variant bg-surface-container-lowest shadow-card">
                   <CardContent className="p-4 text-center space-y-1">
                     <p className="text-2xl font-extrabold text-success">{checkIns.length}</p>
-                    <p className="text-[10px] uppercase font-black text-on-surface-variant/70 tracking-wider">تم تسجيلهم</p>
+                    <p className="text-[10px] uppercase font-black text-on-surface-variant/70 tracking-wider">{t('checkedIn')}</p>
                   </CardContent>
                 </Card>
                 <Card className="border border-outline-variant bg-surface-container-lowest shadow-card">
@@ -418,7 +421,7 @@ export default function AdminAttendancePage() {
                     <p className="text-2xl font-extrabold text-primary">
                       +{checkIns.reduce((sum, c) => sum + c.xp, 0)}
                     </p>
-                    <p className="text-[10px] uppercase font-black text-on-surface-variant/70 tracking-wider">النقاط الممنوحة</p>
+                    <p className="text-[10px] uppercase font-black text-on-surface-variant/70 tracking-wider">{t('pointsAwarded')}</p>
                   </CardContent>
                 </Card>
               </div>

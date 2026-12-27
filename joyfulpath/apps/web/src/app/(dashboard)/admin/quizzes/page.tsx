@@ -11,11 +11,12 @@ export default function InstructorQuizzes() {
   const tCommon = useTranslations('common');
   const tLessons = useTranslations('lessons');
   const tGamification = useTranslations('gamification');
+  const t = useTranslations('adminPages.quizzes');
   const addToast = useNotificationStore(s => s.addToast);
   const locale = useLocale();
   const isAr = locale === 'ar';
   const [quizzes, setQuizzes] = useState<any[]>([]);
-  const [classes, setClasses] = useState<{id: string, nameEn: string, nameAr: string}[]>([]);
+  const [classes, setClasses] = useState<{id: string, name: string}[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -113,12 +114,12 @@ export default function InstructorQuizzes() {
         setXp(50);
         setPoints(10);
       } else {
-        addToast('Failed to create quiz', 'error');
+        addToast(t('createFailed'), 'error');
       }
     } catch (error) {
-      addToast('Error occurred', 'error');
+      addToast(tCommon('error'), 'error');
     }
-  }, [titleEn, titleAr, passingScore, xp, points, classId, addToast, tLessons, tQuizzes, fetchQuizzes]);
+  }, [titleEn, titleAr, passingScore, xp, points, classId, addToast, tLessons, tQuizzes, tCommon, t]);
 
   return (
     <div className="space-y-6 animate-[slide-up_0.4s_ease-out]">
@@ -172,15 +173,15 @@ export default function InstructorQuizzes() {
                   {title}
                 </CardTitle>
 
-                <p className="text-xs text-on-surface-variant">{quiz.questionCount} {isAr ? 'سؤال' : 'questions'}</p>
+                <p className="text-xs text-on-surface-variant">{t('questionsCount', { count: quiz.questionCount })}</p>
                 <div className="flex justify-end gap-3 pt-2">
                   <Button variant="ghost" size="sm" className="h-9 px-3 text-xs" onClick={() => { window.location.href = `/instructor/quizzes/${quiz.id}/builder`; }}>
                     {tCommon('edit')}
                   </Button>
                   <Button variant="outline" size="sm" className="h-9 px-3 text-xs text-error hover:bg-error/5 hover:text-error border-outline-variant/60" onClick={async () => {
-                    if (!confirm(isAr ? 'حذف هذا الاختبار؟' : 'Delete this quiz?')) return;
+                    if (!confirm(t('confirmDelete'))) return;
                     const res = await fetch(`/api/quizzes/${quiz.id}`, { method: 'DELETE' });
-                    if (res.ok) fetchQuizzes(); else addToast('Failed to delete quiz', 'error');
+                    if (res.ok) fetchQuizzes(); else addToast(t('deleteFailed'), 'error');
                   }}>
                     {tCommon('delete')}
                   </Button>
@@ -203,14 +204,14 @@ export default function InstructorQuizzes() {
         <Modal isOpen={true} onClose={() => setIsOpen(false)} title={tQuizzes('createQuizBtn')}>
           <form onSubmit={handleCreate} className="space-y-4 pt-2">
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-on-surface-variant">{isAr ? 'الفصل' : 'Class'}</label>
+              <label className="text-xs font-bold text-on-surface-variant">{t('class')}</label>
               <select
                 value={classId}
                 onChange={(e) => setClassId(e.target.value)}
                 className="w-full p-3 rounded-xl border border-outline-variant bg-surface-container-low text-sm font-medium focus:outline-none focus:border-primary"
               >
                 {classes?.map(c => (
-                  <option key={c.id} value={c.id}>{c.nameEn}</option>
+                  <option key={c.id} value={c.id}>{c.name}</option>
                 ))}
               </select>
             </div>
@@ -218,11 +219,11 @@ export default function InstructorQuizzes() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-on-surface-variant">{tQuizzes('titleEn')}</label>
-                <Input required value={titleEn} onChange={(e) => setTitleEn(e.target.value)} placeholder="e.g. Genesis Quiz" />
+                <Input required value={titleEn} onChange={(e) => setTitleEn(e.target.value)} placeholder={t('titleEnPlaceholder')} />
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-on-surface-variant">{tQuizzes('titleAr')}</label>
-                <Input required value={titleAr} onChange={(e) => setTitleAr(e.target.value)} placeholder="مثال: اختبار التكوين" />
+                <Input required value={titleAr} onChange={(e) => setTitleAr(e.target.value)} placeholder={t('titleArPlaceholder')} />
               </div>
             </div>
 
